@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "DATABASE_URL=${DATABASE_URL:-file:../../prisma/akira.db} node --env-file=../../.env ./node_modules/.bin/tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "npm --prefix ../.. run build",
     "start": "node dist/index.js"
   },
   "dependencies": {

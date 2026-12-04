@@ -7,12 +7,12 @@ ln -s /data/runtime /app/data
 cd /app
 
 echo "Akira is preparing the catalog."
-node --import tsx src/init/index.ts
+node dist/init/index.js
 
 echo "Akira is starting the bot and the WebUI API."
-node --import tsx src/bot/index.ts &
+node --max-old-space-size=320 dist/bot/index.js &
 bot_pid=$!
-node --import tsx webui/server/src/index.ts &
+node --max-old-space-size=192 webui/server/dist/index.js &
 web_pid=$!
 
 shutdown() {
