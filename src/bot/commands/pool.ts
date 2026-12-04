@@ -4,11 +4,11 @@ import {
   type ChatInputCommandInteraction,
   type Client,
 } from "discord.js";
-import { POOL_GOALS, buffName, poolGoal, poolTier } from "../../game/buffs.js";
-import { resolveDropChannelId, setPoolChannel } from "../../game/drops.js";
-import { GameError } from "../../game/errors.js";
-import { economySnapshot, giveToPool } from "../../game/live-buffs.js";
-import { ensureUser } from "../../game/users.js";
+import { POOL_GOALS, buffName, poolGoal, poolTier } from "@akira/core/game/buffs.js";
+import { resolveDropChannelId, setPoolChannel } from "@akira/core/game/drops.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { economySnapshot, giveToPool } from "@akira/core/game/live-buffs.js";
+import { ensureUser } from "@akira/core/game/users.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { pollAfterGift } from "../pool-midnight.js";
 import { sendGameError } from "../reply.js";

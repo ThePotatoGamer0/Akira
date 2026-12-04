@@ -1,10 +1,10 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { lastGrabbedCard } from "../../game/cards.js";
-import { cardSummaryLine } from "../../game/display.js";
-import { GameError } from "../../game/errors.js";
-import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "../../game/frames.js";
-import { applyTag, clearTag, createTag, deleteTag, listTags } from "../../game/tags.js";
-import { icon } from "../../utils/icons.js";
+import { lastGrabbedCard } from "@akira/core/game/cards.js";
+import { cardSummaryLine } from "@akira/core/game/display.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { applyTag, clearTag, createTag, deleteTag, listTags } from "@akira/core/game/tags.js";
+import { icon } from "@akira/core/utils/icons.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

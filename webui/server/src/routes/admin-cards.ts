@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { CardQuality } from "../../../../src/generated/prisma/client.js";
-import { issuePrint } from "../../../../src/game/balance.js";
-import { mintCardCode } from "../../../../src/game/codes.js";
+import type { CardQuality } from "@akira/core/generated/prisma/client.js";
+import { issuePrint } from "@akira/core/game/balance.js";
+import { mintCardCode } from "@akira/core/game/codes.js";
 import { prisma } from "../db/client.js";
 
 export const adminCardsRouter = Router();
@@ -46,14 +46,15 @@ function presentCard(card: {
   alias: string | null;
   dye: string | null;
   obtainedAt: Date;
-  variantId: string;
+  variantId: string | null;
+  assetKey: string | null;
   owner: { id: string; discordId: string; discordUsername: string | null; preferredName: string | null } | null;
   variant: {
     id: string;
     name: string;
     rarity: string;
     character: { name: string; slug: string; series: { name: string; slug: string } };
-  };
+  } | null;
 }) {
   return {
     id: card.id,
@@ -64,11 +65,11 @@ function presentCard(card: {
     alias: card.alias,
     dye: card.dye,
     obtainedAt: card.obtainedAt.toISOString(),
-    variantId: card.variantId,
-    variantName: card.variant.name,
-    rarity: card.variant.rarity,
-    characterName: card.variant.character.name,
-    seriesName: card.variant.character.series.name,
+    variantId: card.variantId ?? card.assetKey ?? "",
+    variantName: card.variant?.name ?? "Deleted edition",
+    rarity: card.variant?.rarity ?? "",
+    characterName: card.variant?.character.name ?? card.assetKey ?? "Deleted edition",
+    seriesName: card.variant?.character.series.name ?? "Deleted edition",
     owner: card.owner,
   };
 }

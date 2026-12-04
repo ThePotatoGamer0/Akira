@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { prisma } from "../db/client.js";
-import type { CardImageRequest } from "../game/compose.js";
-import { utcDay } from "../game/buffs.js";
+import { prisma } from "@akira/core/db/client.js";
+import type { CardImageRequest } from "@akira/core/game/compose.js";
+import { utcDay } from "@akira/core/game/buffs.js";
 import {
   DROP_SHAPES,
   dropShapeKey,
@@ -11,14 +11,14 @@ import {
   pityKeepsQualities,
   shelfDepthForKey,
   type DropShape,
-} from "../game/drop-stock.js";
-import { rollFreshSlots, type PresentedSlot } from "../game/drops.js";
-import { displayFrameId, serverDefaultFrame } from "../game/frames.js";
-import { parseServerBuffs } from "../game/live-buffs.js";
-import { FEATURED_ART_DEPTH, pickFeatured, type FeaturedCandidate } from "../game/featured.js";
-import { seriesTrackedBy } from "../game/stats.js";
-import { isInitLocked } from "../utils/init-lock.js";
-import { loadFrame } from "../utils/frames.js";
+} from "@akira/core/game/drop-stock.js";
+import { rollFreshSlots, type PresentedSlot } from "@akira/core/game/drops.js";
+import { displayFrameId, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { parseServerBuffs } from "@akira/core/game/live-buffs.js";
+import { FEATURED_ART_DEPTH, pickFeatured, type FeaturedCandidate } from "@akira/core/game/featured.js";
+import { seriesTrackedBy } from "@akira/core/game/stats.js";
+import { isInitLocked } from "@akira/core/utils/init-lock.js";
+import { loadFrame } from "@akira/core/utils/frames.js";
 
 const PLAIN_DEPTH = 2;
 /** Only this often does a series whose art is not drawn yet get reported. */

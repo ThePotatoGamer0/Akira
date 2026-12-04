@@ -8,7 +8,7 @@ import {
   type GuildMember,
   type Message,
 } from "discord.js";
-import { prisma } from "../db/client.js";
+import { prisma } from "@akira/core/db/client.js";
 import { commandPrefix } from "./prefix.js";
 
 const EMBED = "#2b2d31";

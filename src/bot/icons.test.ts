@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
 import { renderIconPng } from "./icon-sync.js";
-import { icon, iconSpec, installIcons } from "../utils/icons.js";
+import { icon, iconSpec, installIcons } from "@akira/core/utils/icons.js";
 
 test("icons fall back to unicode until discord ids are installed", () => {
   installIcons([]);

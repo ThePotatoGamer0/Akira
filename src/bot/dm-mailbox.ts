@@ -1,5 +1,5 @@
 import type { Client, Message } from "discord.js";
-import { prisma } from "../db/client.js";
+import { prisma } from "@akira/core/db/client.js";
 
 /** How long a "ready" reminder stays in the DM before Akira deletes it. */
 export const REMINDER_DM_TTL_MS = 60 * 60 * 1000;

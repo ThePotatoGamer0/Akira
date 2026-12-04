@@ -1,5 +1,5 @@
 import type { ChatInputCommandInteraction } from "discord.js";
-import { GameError } from "../game/errors.js";
+import { GameError } from "@akira/core/game/errors.js";
 
 export async function sendGameError(interaction: ChatInputCommandInteraction, err: unknown): Promise<void> {
   const content = err instanceof GameError

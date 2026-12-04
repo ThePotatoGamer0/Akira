@@ -1,8 +1,8 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { claimMilestone, economySnapshot } from "../../game/live-buffs.js";
-import { ensureUser } from "../../game/users.js";
-import { GameError } from "../../game/errors.js";
-import { progressBar } from "../../utils/progress-bar.js";
+import { claimMilestone, economySnapshot } from "@akira/core/game/live-buffs.js";
+import { ensureUser } from "@akira/core/game/users.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { progressBar } from "@akira/core/utils/progress-bar.js";
 import { iconsAreReady, whenIconsSynced } from "../icon-sync.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";

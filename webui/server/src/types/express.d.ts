@@ -1,4 +1,4 @@
-import type { User } from "../../../../src/generated/prisma/client.js";
+import type { User } from "@akira/core/generated/prisma/client.js";
 
 declare global {
   namespace Express {

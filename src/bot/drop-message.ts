@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import { AttachmentBuilder } from "discord.js";
-import { dropAnnouncement } from "../game/display.js";
-import { ensureCardImage, visualKind } from "../game/compose.js";
-import type { PresentedSlot } from "../game/drops.js";
-import { renderDropStripFromStills } from "../renderer/drop-strip.js";
+import { dropAnnouncement } from "@akira/core/game/display.js";
+import { ensureCardImage, visualKind } from "@akira/core/game/compose.js";
+import type { PresentedSlot } from "@akira/core/game/drops.js";
+import { renderDropStripFromStills } from "@akira/core/renderer/drop-strip.js";
 
 export async function renderDropStripBuffer(slots: PresentedSlot[]): Promise<{ data: Buffer; animated: boolean }> {
   const cards = await Promise.all(slots.map(async (slot) => {

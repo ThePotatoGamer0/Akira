@@ -1,6 +1,6 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { playerSummary } from "../../game/cards.js";
-import { akiraAddressName } from "../../utils/akira-address-name.js";
+import { playerSummary } from "@akira/core/game/cards.js";
+import { akiraAddressName } from "@akira/core/utils/akira-address-name.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

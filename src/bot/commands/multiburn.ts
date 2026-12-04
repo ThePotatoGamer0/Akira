@@ -9,8 +9,8 @@ import {
   type ChatInputCommandInteraction,
   type Client,
 } from "discord.js";
-import { burnTaggedCards, multiburnConfirmText, planTaggedBurn } from "../../game/multiburn.js";
-import { GameError } from "../../game/errors.js";
+import { burnTaggedCards, multiburnConfirmText, planTaggedBurn } from "@akira/core/game/multiburn.js";
+import { GameError } from "@akira/core/game/errors.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

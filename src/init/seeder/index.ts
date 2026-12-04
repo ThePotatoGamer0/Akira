@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DIR_ASSETS_CARDS, DIR_INPUT_CHARACTERS, cardCacheDir } from "../../utils/paths.js";
-import { prisma } from "../../db/client.js";
-import { displaySeriesName } from "../../game/series-meta.js";
+import { DIR_ASSETS_CARDS, DIR_INPUT_CHARACTERS, cardCacheDir } from "@akira/core/utils/paths.js";
+import { prisma } from "@akira/core/db/client.js";
+import { displaySeriesName } from "@akira/core/game/series-meta.js";
 import { writeJournal } from "./journal.js";
 import type { CharacterJsonData } from "../generator/index.js";
 

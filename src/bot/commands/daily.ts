@@ -1,6 +1,6 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { DAILY_BITS } from "../../game/balance.js";
-import { claimDaily } from "../../game/economy.js";
+import { DAILY_BITS } from "@akira/core/game/balance.js";
+import { claimDaily } from "@akira/core/game/economy.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { queueCooldownReminder } from "../reminder-schedule.js";
 import { sendGameError } from "../reply.js";

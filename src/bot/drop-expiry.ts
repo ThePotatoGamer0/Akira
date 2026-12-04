@@ -1,6 +1,6 @@
 import type { Client, TextBasedChannel } from "discord.js";
-import { DROP_EXPIRED_LINE } from "../game/display.js";
-import { dropsAwaitingExpiry, markDropExpired } from "../game/drops.js";
+import { DROP_EXPIRED_LINE } from "@akira/core/game/display.js";
+import { dropsAwaitingExpiry, markDropExpired } from "@akira/core/game/drops.js";
 
 const timers = new Map<string, NodeJS.Timeout>();
 

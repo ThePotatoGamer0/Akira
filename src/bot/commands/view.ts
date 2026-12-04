@@ -1,10 +1,10 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { getCard } from "../../game/cards.js";
-import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "../../game/frames.js";
-import { ensureCardImage, visualKind } from "../../game/compose.js";
-import { GameError } from "../../game/errors.js";
+import { getCard } from "@akira/core/game/cards.js";
+import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { ensureCardImage, visualKind } from "@akira/core/game/compose.js";
+import { GameError } from "@akira/core/game/errors.js";
 import type { AkiraCommand } from "../../types/commands.js";
-import { emojiForTag, tagEmojisForDiscord } from "../../game/tags.js";
+import { emojiForTag, tagEmojisForDiscord } from "@akira/core/game/tags.js";
 import { buildCardMessage } from "../card-embed.js";
 import { sendGameError } from "../reply.js";
 

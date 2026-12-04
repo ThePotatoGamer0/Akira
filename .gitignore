@@ -8,7 +8,7 @@ dist/
 init.lock
 data/icon-sync.json
 
-/src/generated/prisma
+/packages/core/src/generated/prisma
 /input/portraits
 
 # Generated on each deployment, never committed.

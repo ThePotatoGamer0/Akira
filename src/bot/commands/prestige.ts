@@ -7,11 +7,11 @@ import {
   type ChatInputCommandInteraction,
   type Client,
 } from "discord.js";
-import { GameError } from "../../game/errors.js";
-import { economySnapshot, prestigeCycle } from "../../game/live-buffs.js";
-import { ensureUser } from "../../game/users.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { economySnapshot, prestigeCycle } from "@akira/core/game/live-buffs.js";
+import { ensureUser } from "@akira/core/game/users.js";
 import type { AkiraCommand } from "../../types/commands.js";
-import { icon } from "../../utils/icons.js";
+import { icon } from "@akira/core/utils/icons.js";
 import { sendGameError } from "../reply.js";
 
 function prestigeText(waiting: string, keep: string[], canPrestige: boolean): string {

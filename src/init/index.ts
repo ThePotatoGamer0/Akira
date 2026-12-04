@@ -2,7 +2,7 @@ import "dotenv/config";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createInitLock, removeInitLock } from "../utils/init-lock.js";
+import { createInitLock, removeInitLock } from "@akira/core/utils/init-lock.js";
 import { registerSlashCommands } from "./register-commands.js";
 import { runGenerator } from "./generator/index.js";
 import { seedCatalog } from "./seeder/index.js";

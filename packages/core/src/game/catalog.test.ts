@@ -5,7 +5,7 @@ import {
   catalogCharacterNote,
   sortCatalogCharacters as sortCatalogViewCharacters,
   sortCatalogSeries as sortCatalogViewSeries,
-} from "../../webui/client/src/lib/catalogView.ts";
+} from "../../../../webui/client/src/lib/catalogView.ts";
 import {
   applyCatalogTrack,
   pickCoverCharacter,

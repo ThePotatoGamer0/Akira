@@ -9,10 +9,10 @@
     "dev": "tsx watch src/bot/index.ts",
     "start": "node dist/bot/index.js",
     "build": "prisma generate && node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
     "generate": "tsx src/init/generator/index.ts",
-    "test": "node --import tsx --test src/game/*.test.ts src/renderer/*.test.ts src/bot/*.test.ts src/farm/*.test.ts src/utils/*.test.ts modules/discord-log-html/src/*.test.ts",
-    "farm": "tsx src/farm/cli.ts",
+    "test": "node --import tsx --test packages/core/src/game/*.test.ts packages/core/src/renderer/*.test.ts packages/core/src/farm/*.test.ts packages/core/src/utils/*.test.ts src/bot/*.test.ts modules/discord-log-html/src/*.test.ts",
+    "farm": "tsx packages/core/src/farm/cli.ts",
     "icons": "tsx src/bot/icon-sync.ts",
     "portraits": "tsx scripts/fetch-portraits.ts",
     "portraits:install": "tsx scripts/install-portraits.ts",
@@ -23,17 +23,18 @@
   "author": "",
   "license": "ISC",
   "type": "module",
+  "workspaces": [
+    "packages/*",
+    "webui/server"
+  ],
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.6.0",
-    "@prisma/client": "^7.6.0",
-    "better-sqlite3": "^12.8.0",
+    "@akira/core": "*",
     "canvas": "^3.2.2",
     "discord.js": "^14.25.1",
     "dotenv": "^17.3.1",
     "lucide-static": "^1.57.0",
     "prisma": "^7.6.0",
     "sharp": "^0.34.5",
-    "upng-js": "^2.1.0",
     "ws": "^8.22.0"
   },
   "devDependencies": {

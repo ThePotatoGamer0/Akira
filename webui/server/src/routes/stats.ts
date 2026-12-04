@@ -1,8 +1,8 @@
 import { Router } from "express";
-import type { CardQuality } from "../../../../src/generated/prisma/client.js";
-import { GameError } from "../../../../src/game/errors.js";
-import { seriesTitleStyle } from "../../../../src/game/series-meta.js";
-import { bitsStats, cardCountStats, completionStats, setSeriesTracked } from "../../../../src/game/stats.js";
+import type { CardQuality } from "@akira/core/generated/prisma/client.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { seriesTitleStyle } from "@akira/core/game/series-meta.js";
+import { bitsStats, cardCountStats, completionStats, setSeriesTracked } from "@akira/core/game/stats.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 const QUALITIES = new Set<CardQuality>(["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"]);

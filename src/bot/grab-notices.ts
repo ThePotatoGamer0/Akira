@@ -1,7 +1,7 @@
 import type { Client } from "discord.js";
-import { DROP_PROTECTION_MS } from "../game/balance.js";
-import { fightOffAnnouncement, grabAnnouncement } from "../game/display.js";
-import { dropsNeedingGrabRelease, releaseHeldGrabs, type GrabNotice } from "../game/drops.js";
+import { DROP_PROTECTION_MS } from "@akira/core/game/balance.js";
+import { fightOffAnnouncement, grabAnnouncement } from "@akira/core/game/display.js";
+import { dropsNeedingGrabRelease, releaseHeldGrabs, type GrabNotice } from "@akira/core/game/drops.js";
 
 const timers = new Map<string, NodeJS.Timeout>();
 

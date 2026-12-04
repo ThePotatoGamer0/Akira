@@ -11,9 +11,9 @@ import {
   type User,
   type Webhook,
 } from "discord.js";
-import { prisma } from "../db/client.js";
-import { resolveDropChannelId } from "../game/drops.js";
-import { isInitLocked } from "../utils/init-lock.js";
+import { prisma } from "@akira/core/db/client.js";
+import { resolveDropChannelId } from "@akira/core/game/drops.js";
+import { isInitLocked } from "@akira/core/utils/init-lock.js";
 import { syncDiscordUsernameForWebUi } from "./sync-webui-username.js";
 
 const MARK_RE = /\u200b\u200c\u200d([0-9a-f]{8}):(\d{17,20})\u200d\u200c\u200b$/;
