@@ -13,10 +13,10 @@ import {
   paginateChecklist,
   setTrackedByName,
   trackedMissing,
-} from "../../game/checklist.js";
-import { ensureUser, findUserByDiscordId } from "../../game/users.js";
+} from "@akira/core/game/checklist.js";
+import { ensureUser, findUserByDiscordId } from "@akira/core/game/users.js";
 import type { AkiraCommand } from "../../types/commands.js";
-import { icon } from "../../utils/icons.js";
+import { icon } from "@akira/core/utils/icons.js";
 import { commandPrefix } from "../prefix.js";
 import { sendGameError } from "../reply.js";
 

@@ -1,5 +1,5 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { claimOutage } from "../../game/outage.js";
+import { claimOutage } from "@akira/core/game/outage.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { workerExecArgv, workerUrl } from "./drop-shelf.js";
-import { featuredWeight, pickFeatured, type FeaturedCandidate } from "../game/featured.js";
+import { featuredWeight, pickFeatured, type FeaturedCandidate } from "@akira/core/game/featured.js";
 
 const series = (id: string, tracked: number, pictures = 20): FeaturedCandidate => ({ id, tracked, pictures });
 

@@ -1,11 +1,11 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { icon } from "../../utils/icons.js";
-import { commitDrop, prepareDrop, releaseDropCooldown } from "../../game/drops.js";
-import { dropShape } from "../../game/drop-stock.js";
-import { GameError } from "../../game/errors.js";
-import { serverDefaultFrame } from "../../game/frames.js";
-import { activeEffects } from "../../game/live-buffs.js";
-import { ensureUser } from "../../game/users.js";
+import { icon } from "@akira/core/utils/icons.js";
+import { commitDrop, prepareDrop, releaseDropCooldown } from "@akira/core/game/drops.js";
+import { dropShape } from "@akira/core/game/drop-stock.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { serverDefaultFrame } from "@akira/core/game/frames.js";
+import { activeEffects } from "@akira/core/game/live-buffs.js";
+import { ensureUser } from "@akira/core/game/users.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { scheduleDropExpiry } from "../drop-expiry.js";
 import { dropMessageFromStrip, renderDropMessage } from "../drop-message.js";

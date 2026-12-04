@@ -1,8 +1,8 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { formatRemaining } from "../../game/balance.js";
-import { effectHome } from "../../game/buffs.js";
-import { economySnapshot } from "../../game/live-buffs.js";
-import { ensureUser } from "../../game/users.js";
+import { formatRemaining } from "@akira/core/game/balance.js";
+import { effectHome } from "@akira/core/game/buffs.js";
+import { economySnapshot } from "@akira/core/game/live-buffs.js";
+import { ensureUser } from "@akira/core/game/users.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

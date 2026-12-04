@@ -1,7 +1,7 @@
 import { SlashCommandBuilder, type Client, type ChatInputCommandInteraction } from "discord.js";
 import type { AkiraCommand } from "../../types/commands.js";
-import { prisma } from "../../db/client.js";
-import { akiraAddressName } from "../../utils/akira-address-name.js";
+import { prisma } from "@akira/core/db/client.js";
+import { akiraAddressName } from "@akira/core/utils/akira-address-name.js";
 import { syncDiscordUsernameForWebUi } from "../sync-webui-username.js";
 
 export const ping: AkiraCommand = {

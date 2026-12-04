@@ -1,6 +1,6 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { cooldownLine } from "../../game/display.js";
-import { readTimers } from "../../game/economy.js";
+import { cooldownLine } from "@akira/core/game/display.js";
+import { readTimers } from "@akira/core/game/economy.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

@@ -1,6 +1,6 @@
 import { Router } from "express";
-import type { CooldownType } from "../../../../src/generated/prisma/client.js";
-import { BUFF_KINDS, type BuffKind } from "../../../../src/game/buffs.js";
+import type { CooldownType } from "@akira/core/generated/prisma/client.js";
+import { BUFF_KINDS, type BuffKind } from "@akira/core/game/buffs.js";
 import { prisma } from "../db/client.js";
 import { HOST_DISCORD_ID } from "../host.js";
 import { sanitizePreferredName } from "../utils/akira-address-name.js";

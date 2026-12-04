@@ -1,1 +1,1 @@
-export { prisma } from "../../../../src/db/client.js";
+export { prisma } from "@akira/core/db/client.js";

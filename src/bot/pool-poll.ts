@@ -1,8 +1,8 @@
 import { ChannelType, type Client, type Message, type Poll } from "discord.js";
-import { prisma } from "../db/client.js";
-import { buffName, pollSlots, poolChoices, poolGoal, type BuffKind } from "../game/buffs.js";
-import { resolveDropChannelId, resolvePoolChannelId } from "../game/drops.js";
-import { pollWinners } from "../game/pool-poll.js";
+import { prisma } from "@akira/core/db/client.js";
+import { buffName, pollSlots, poolChoices, poolGoal, type BuffKind } from "@akira/core/game/buffs.js";
+import { resolveDropChannelId, resolvePoolChannelId } from "@akira/core/game/drops.js";
+import { pollWinners } from "@akira/core/game/pool-poll.js";
 
 const POLL_CHANNEL_TYPES = new Set<ChannelType>([
   ChannelType.GuildText,

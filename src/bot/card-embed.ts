@@ -1,5 +1,5 @@
 import { AttachmentBuilder, EmbedBuilder } from "discord.js";
-import { cardSummaryLine } from "../game/display.js";
+import { cardSummaryLine } from "@akira/core/game/display.js";
 
 export function buildCardMessage(input: {
   cardId: string;

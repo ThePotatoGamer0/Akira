@@ -2,7 +2,7 @@ import http from "node:http";
 import { URL } from "node:url";
 import type { Client } from "discord.js";
 import { WebSocketServer } from "ws";
-import type { CooldownType } from "../generated/prisma/client.js";
+import type { CooldownType } from "@akira/core/generated/prisma/client.js";
 import { readComposerAssets, readComposerPermissions } from "./composer-assets.js";
 import { readDropChannelLog } from "./drop-log.js";
 import { bindDropLive, subscribeDropLive } from "./drop-live.js";

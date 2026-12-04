@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { listFrames } from "../../utils/frames.js";
-import { DIR_INPUT_CHARACTERS } from "../../utils/paths.js";
+import { listFrames } from "@akira/core/utils/frames.js";
+import { DIR_INPUT_CHARACTERS } from "@akira/core/utils/paths.js";
 
 export type CardVariantJson = {
   id: string;

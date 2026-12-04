@@ -1,14 +1,17 @@
 import { Router } from "express";
-import type { Prisma } from "../../../../src/generated/prisma/client.js";
-import { burnOwnedCards, quoteOwnedBurn } from "../../../../src/game/economy.js";
-import { displayFrameId, frameIdsOnDisk, frameLabel, personalDefaultFrame, serverDefaultFrame, setCardFrame, setOwnedFrames, setPersonalDefaultFrame, storedFrameChoice } from "../../../../src/game/frames.js";
-import { GameError } from "../../../../src/game/errors.js";
-import { collectionPrefilter, rankCollection, type SearchableCard } from "../../../../src/game/collection-search.js";
-import { displaySeriesName, seriesTitleStyle } from "../../../../src/game/series-meta.js";
-import { applyTag, clearTag, createTag, deleteTag, listTags } from "../../../../src/game/tags.js";
+import type { Prisma } from "@akira/core/generated/prisma/client.js";
+import { burnOwnedCards, quoteOwnedBurn } from "@akira/core/game/economy.js";
+import { displayFrameId, frameIdsOnDisk, frameLabel, personalDefaultFrame, serverDefaultFrame, setCardFrame, setOwnedFrames, setPersonalDefaultFrame, storedFrameChoice } from "@akira/core/game/frames.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { collectionPrefilter, rankCollection, type SearchableCard } from "@akira/core/game/collection-search.js";
+import { displaySeriesName, seriesTitleStyle } from "@akira/core/game/series-meta.js";
+import { applyTag, clearTag, createTag, deleteTag, listTags } from "@akira/core/game/tags.js";
 import { prisma } from "../db/client.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { akiraAddressName } from "../utils/akira-address-name.js";
+
+/** What the bot calls a card whose entry was deleted from input/. */
+const DELETED_EDITION = "Deleted edition";
 
 const CARD_INCLUDE = {
   variant: {
@@ -27,9 +30,11 @@ function presentCollectionCard(
   tagEmoji: Map<string, string>,
   titleStyle: ReturnType<typeof seriesTitleStyle>,
 ) {
-  const { character: ch } = card.variant;
+  const { variant } = card;
+  const ch = variant?.character;
+  const artKey = variant?.id ?? card.assetKey ?? "";
   const frameId = displayFrameId(card.frameId, serverFrame, personalFrame);
-  const base = assetBase(card.variant.id, frameId, card.printNumber, card.dye);
+  const base = assetBase(artKey, frameId, card.printNumber, card.dye);
   return {
     id: card.id,
     printNumber: card.printNumber,
@@ -41,13 +46,15 @@ function presentCollectionCard(
     alias: card.alias,
     dye: card.dye,
     obtainedAt: card.obtainedAt,
-    variant: { id: card.variant.id, name: card.variant.name },
-    character: { id: ch.id, name: ch.name, slug: ch.slug },
-    series: {
-      id: ch.series.id,
-      name: displaySeriesName(ch.series.slug, ch.series.name, titleStyle),
-      slug: ch.series.slug,
-    },
+    variant: { id: artKey, name: variant?.name ?? DELETED_EDITION },
+    character: { id: ch?.id ?? "", name: ch?.name ?? card.assetKey ?? DELETED_EDITION, slug: ch?.slug ?? "" },
+    series: ch
+      ? {
+          id: ch.series.id,
+          name: displaySeriesName(ch.series.slug, ch.series.name, titleStyle),
+          slug: ch.series.slug,
+        }
+      : { id: "", name: DELETED_EDITION, slug: "" },
     assets: {
       normal: `${base}/normal.png`,
       shiny: `${base}/shiny.apng`,
@@ -137,6 +144,7 @@ const RANKED_SELECT = {
   dye: true,
   printNumber: true,
   obtainedAt: true,
+  assetKey: true,
   variant: {
     select: {
       name: true,
@@ -151,18 +159,30 @@ const RANKED_SELECT = {
 type RankedCard = Prisma.CardGetPayload<{ select: typeof RANKED_SELECT }>;
 
 function toSearchableCard(card: RankedCard): SearchableCard {
-  return card;
+  if (card.variant) return { ...card, variant: card.variant };
+  return {
+    ...card,
+    variant: {
+      name: DELETED_EDITION,
+      character: {
+        name: card.assetKey ?? DELETED_EDITION,
+        slug: "",
+        aliases: null,
+        series: { name: DELETED_EDITION, slug: "" },
+      },
+    },
+  };
 }
 
 function toSortRow(card: RankedCard, titleStyle: ReturnType<typeof seriesTitleStyle>): SortRow {
-  const { character } = card.variant;
+  const character = card.variant?.character;
   return {
     id: card.id,
     tag: card.tag,
     quality: card.quality,
     printNumber: card.printNumber,
-    character: character.name,
-    series: displaySeriesName(character.series.slug, character.series.name, titleStyle),
+    character: character?.name ?? card.assetKey ?? DELETED_EDITION,
+    series: character ? displaySeriesName(character.series.slug, character.series.name, titleStyle) : DELETED_EDITION,
     obtainedAt: card.obtainedAt,
   };
 }
@@ -420,7 +440,7 @@ collectionRouter.patch("/:userId/cards/:cardId", async (req, res) => {
     const frameId = displayFrameId(card.frameId, serverFrame, personalFrame);
     const tags = await prisma.tag.findMany({ where: { userId: viewer.id } });
     const emoji = card.tag ? tags.find((tag) => tag.name === card.tag)?.emoji ?? "◾" : "◾";
-    const base = assetBase(card.variantId, frameId, card.printNumber, card.dye);
+    const base = assetBase(card.variantId ?? card.assetKey ?? "", frameId, card.printNumber, card.dye);
     res.json({
       frameChoice: storedFrameChoice(card.frameId),
       frameId,

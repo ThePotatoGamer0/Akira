@@ -1,11 +1,11 @@
 import type { ButtonInteraction, Client, GuildMember, Message, StringSelectMenuInteraction, User } from "discord.js";
-import { serverHasDropChannel, resolveDropChannelId } from "../game/drops.js";
-import { isInitLocked } from "../utils/init-lock.js";
+import { serverHasDropChannel, resolveDropChannelId } from "@akira/core/game/drops.js";
+import { isInitLocked } from "@akira/core/utils/init-lock.js";
 import { commandPrefix } from "./prefix.js";
 import { acceptedValues, findControl, type StoredComponent } from "./component-controls.js";
 import { dispatchMessageComponent } from "./component-dispatch.js";
 import { performGrab } from "./events/reactions.js";
-import { positionFromEmoji } from "../game/balance.js";
+import { positionFromEmoji } from "@akira/core/game/balance.js";
 
 export class WebsiteActionError extends Error {
   readonly status: number;

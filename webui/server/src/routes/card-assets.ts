@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import type { Request, Response } from "express";
-import { ensureCardImage, type CardAnimationFormat, type CardImageKind } from "../../../../src/game/compose.js";
-import { GameError } from "../../../../src/game/errors.js";
-import { seriesCoverPath, variantArtPath } from "../../../../src/utils/paths.js";
+import { ensureCardImage, type CardAnimationFormat, type CardImageKind } from "@akira/core/game/compose.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { seriesCoverPath, variantArtPath } from "@akira/core/utils/paths.js";
 import { prisma } from "../db/client.js";
 
 const KINDS: Record<string, CardImageKind> = {

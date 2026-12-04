@@ -6,9 +6,9 @@ import {
   catalogSeriesDetail,
   setCatalogWishlist,
   setSeriesMissingWishlist,
-} from "../../../../src/game/catalog.js";
-import { GameError } from "../../../../src/game/errors.js";
-import { seriesTitleStyle } from "../../../../src/game/series-meta.js";
+} from "@akira/core/game/catalog.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { seriesTitleStyle } from "@akira/core/game/series-meta.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 export const lookupRouter = Router();

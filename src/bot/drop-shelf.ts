@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { prisma } from "../db/client.js";
-import type { CardImageRequest } from "../game/compose.js";
-import { utcDay } from "../game/buffs.js";
+import { prisma } from "@akira/core/db/client.js";
+import type { CardImageRequest } from "@akira/core/game/compose.js";
+import { utcDay } from "@akira/core/game/buffs.js";
 import {
   DROP_SHAPES,
   dropShapeKey,
@@ -11,14 +11,14 @@ import {
   pityKeepsQualities,
   shelfDepthForKey,
   type DropShape,
-} from "../game/drop-stock.js";
-import { rollFreshSlots, type PresentedSlot } from "../game/drops.js";
-import { displayFrameId, serverDefaultFrame } from "../game/frames.js";
-import { parseServerBuffs } from "../game/live-buffs.js";
-import { FEATURED_ART_DEPTH, pickFeatured, type FeaturedCandidate } from "../game/featured.js";
-import { seriesTrackedBy } from "../game/stats.js";
-import { isInitLocked } from "../utils/init-lock.js";
-import { loadFrame } from "../utils/frames.js";
+} from "@akira/core/game/drop-stock.js";
+import { rollFreshSlots, type PresentedSlot } from "@akira/core/game/drops.js";
+import { displayFrameId, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { parseServerBuffs } from "@akira/core/game/live-buffs.js";
+import { FEATURED_ART_DEPTH, pickFeatured, type FeaturedCandidate } from "@akira/core/game/featured.js";
+import { seriesTrackedBy } from "@akira/core/game/stats.js";
+import { isInitLocked } from "@akira/core/utils/init-lock.js";
+import { loadFrame } from "@akira/core/utils/frames.js";
 
 const PLAIN_DEPTH = 2;
 /** Only this often does a series whose art is not drawn yet get reported. */
@@ -111,6 +111,10 @@ export function workerUrl(): URL {
   return new URL("./drop-shelf-worker.js", import.meta.url);
 }
 
+function isTypeScriptWorker(): boolean {
+  return workerUrl().pathname.endsWith(".ts");
+}
+
 function isTsxImport(spec: string): boolean {
   return spec === "tsx" || spec === "tsx/esm" || spec.includes("/tsx/dist/");
 }
@@ -134,6 +138,8 @@ export function workerExecArgv(): string[] {
       if (arg.startsWith("--import=") && isTsxImport(spec)) sawTsx = true;
     }
   }
+  // A compiled worker needs neither tsx nor the hook, and the production image has no tsx.
+  if (!isTypeScriptWorker()) return argv;
   // Node 22 strips types in the worker and does not install tsx on its own.
   // The register hook has to follow the tsx import or the .js specifiers stay unresolved.
   if (!sawTsx) argv.push("--import", "tsx");

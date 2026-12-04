@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { GameError } from "../../../../src/game/errors.js";
-import { claimMilestone, economySnapshot, giveToPool, prestigeCycle, buyShopBuff } from "../../../../src/game/live-buffs.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { claimMilestone, economySnapshot, giveToPool, prestigeCycle, buyShopBuff } from "@akira/core/game/live-buffs.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 export const economyRouter = Router();

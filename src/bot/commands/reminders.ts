@@ -6,7 +6,7 @@ import {
   reminderLine,
   toggleReminder,
   unknownReminder,
-} from "../../game/reminders.js";
+} from "@akira/core/game/reminders.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { queueCooldownReminder } from "../reminder-schedule.js";
 import { sendGameError } from "../reply.js";

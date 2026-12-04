@@ -9,15 +9,15 @@ import {
   type ChatInputCommandInteraction,
   type Client,
 } from "discord.js";
-import { COLLECTION_PAGE_SIZE, listCollection } from "../../game/cards.js";
-import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "../../game/frames.js";
-import { cardSummaryLine } from "../../game/display.js";
-import { GameError } from "../../game/errors.js";
-import { packFilterText, parseCardFilters, unpackFilterText, type CardFilter } from "../../game/filters.js";
-import { emojiForTag, tagEmojisForDiscord } from "../../game/tags.js";
+import { COLLECTION_PAGE_SIZE, listCollection } from "@akira/core/game/cards.js";
+import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { cardSummaryLine } from "@akira/core/game/display.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { packFilterText, parseCardFilters, unpackFilterText, type CardFilter } from "@akira/core/game/filters.js";
+import { emojiForTag, tagEmojisForDiscord } from "@akira/core/game/tags.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
-import { icon } from "../../utils/icons.js";
+import { icon } from "@akira/core/utils/icons.js";
 
 const remembered = new Map<string, string>();
 

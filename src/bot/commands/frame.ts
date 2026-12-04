@@ -13,7 +13,7 @@ import {
   setCardFrame,
   setPersonalDefaultFrame,
   setServerDefaultFrame,
-} from "../../game/frames.js";
+} from "@akira/core/game/frames.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { commandPrefix } from "../prefix.js";
 import { sendGameError } from "../reply.js";

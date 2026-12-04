@@ -1,6 +1,6 @@
 import type { Client } from "discord.js";
-import { wishlistClaimedLine, wishlistDropDm, wishlistReceipt } from "../game/display.js";
-import { wishlistHeadsUps, type WishlistWatcher } from "../game/drops.js";
+import { wishlistClaimedLine, wishlistDropDm, wishlistReceipt } from "@akira/core/game/display.js";
+import { wishlistHeadsUps, type WishlistWatcher } from "@akira/core/game/drops.js";
 
 function mergeHeadsUps(
   watchers: WishlistWatcher[],

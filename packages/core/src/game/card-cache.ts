@@ -189,6 +189,8 @@ export function refreshWorkerExecArgv(): string[] {
       if (arg.startsWith("--import=") && isTsxImport(spec)) sawTsx = true;
     }
   }
+  // A compiled worker needs neither tsx nor the hook, and the production image has no tsx.
+  if (!refreshWorkerUrl().pathname.endsWith(".ts")) return argv;
   if (!sawTsx) argv.push("--import", "tsx");
   argv.push("--import", hook);
   return argv;

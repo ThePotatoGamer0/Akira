@@ -1,5 +1,5 @@
 import { Events, type Client, type Message, type PartialMessage } from "discord.js";
-import { resolveDropChannelId } from "../game/drops.js";
+import { resolveDropChannelId } from "@akira/core/game/drops.js";
 import { snapshotMessage } from "./drop-log.js";
 
 type Send = (payload: string) => void;

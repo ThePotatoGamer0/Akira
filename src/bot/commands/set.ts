@@ -5,7 +5,7 @@ import {
   type ChatInputCommandInteraction,
   type Client,
 } from "discord.js";
-import { setDropChannel } from "../../game/drops.js";
+import { setDropChannel } from "@akira/core/game/drops.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { commandPrefix } from "../prefix.js";
 

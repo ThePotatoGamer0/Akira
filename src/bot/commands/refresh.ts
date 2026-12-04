@@ -1,9 +1,9 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { refreshCardCache } from "../../game/card-cache.js";
+import { refreshCardCache } from "@akira/core/game/card-cache.js";
 import { HOST_DISCORD_ID } from "../host-gate.js";
 import { clearDropShelf, DropShelfBusyError, pauseDropShelf, resumeDropShelf } from "../drop-shelf.js";
-import { removeInitLock, tryCreateInitLock } from "../../utils/init-lock.js";
-import { progressBar } from "../../utils/progress-bar.js";
+import { removeInitLock, tryCreateInitLock } from "@akira/core/utils/init-lock.js";
+import { progressBar } from "@akira/core/utils/progress-bar.js";
 import { whenIconsSynced } from "../icon-sync.js";
 import type { AkiraCommand } from "../../types/commands.js";
 

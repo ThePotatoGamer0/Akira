@@ -5,8 +5,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { createCanvas } from "canvas";
 import sharp from "sharp";
-import { discordEmojiName, ICONS, installIcons, type IconKey, type IconSpec } from "../utils/icons.js";
-import { renderSeekBarPng } from "../utils/seek-bar.js";
+import { discordEmojiName, ICONS, installIcons, type IconKey, type IconSpec } from "@akira/core/utils/icons.js";
+import { renderSeekBarPng } from "@akira/core/utils/seek-bar.js";
 
 const require = createRequire(import.meta.url);
 const lucideDir = path.join(path.dirname(require.resolve("lucide-static/package.json")), "icons");

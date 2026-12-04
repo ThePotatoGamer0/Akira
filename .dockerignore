@@ -12,7 +12,7 @@ node_modules
 dist
 build
 .astro
-src/generated
+packages/core/src/generated
 
 # The client and the docs site are deployed on Vercel, not in this image.
 docs/

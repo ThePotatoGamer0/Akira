@@ -1,5 +1,5 @@
-import { prisma } from "../db/client.js";
-import { sanitizeDiscordAvatarHash } from "../utils/discord-avatar.js";
+import { prisma } from "@akira/core/db/client.js";
+import { sanitizeDiscordAvatarHash } from "@akira/core/utils/discord-avatar.js";
 
 /** Keep DB discordUsername and avatar in sync for the WebUI. */
 export async function syncDiscordUsernameForWebUi(

@@ -10,13 +10,13 @@ import {
   type ChatInputCommandInteraction,
   type Client,
 } from "discord.js";
-import type { Quality } from "../../game/balance.js";
-import { cardSummaryLine } from "../../game/display.js";
-import { emojiForTag, tagEmojisForDiscord } from "../../game/tags.js";
-import { ensureCardImage, visualKind } from "../../game/compose.js";
-import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "../../game/frames.js";
-import { GameError } from "../../game/errors.js";
-import { icon } from "../../utils/icons.js";
+import type { Quality } from "@akira/core/game/balance.js";
+import { cardSummaryLine } from "@akira/core/game/display.js";
+import { emojiForTag, tagEmojisForDiscord } from "@akira/core/game/tags.js";
+import { ensureCardImage, visualKind } from "@akira/core/game/compose.js";
+import { displayFrameId, personalDefaultFrame, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { icon } from "@akira/core/utils/icons.js";
 import {
   acceptTransfer,
   cancelTransfer,
@@ -26,8 +26,8 @@ import {
   proposeTrade,
   type TransferCard,
   type TransferView,
-} from "../../game/transfer.js";
-import { renderTradePair } from "../../renderer/trade-strip.js";
+} from "@akira/core/game/transfer.js";
+import { renderTradePair } from "@akira/core/renderer/trade-strip.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 import { sendWishlistReceipt } from "../wishlist-dm.js";
