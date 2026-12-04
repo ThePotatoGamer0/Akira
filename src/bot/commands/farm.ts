@@ -1,11 +1,11 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client, type Message } from "discord.js";
-import { FARM_MAX_MS, FARM_WAIT_MS, type FarmStatus } from "../../game/card-farm.js";
-import { farmAdvertisedUrls, farmCopyUrl } from "../../utils/lan-urls.js";
+import { FARM_MAX_MS, FARM_WAIT_MS, type FarmStatus } from "@akira/core/game/card-farm.js";
+import { farmAdvertisedUrls, farmCopyUrl } from "@akira/core/utils/lan-urls.js";
 import { rememberEphemeralDm } from "../dm-mailbox.js";
 import { HOST_DISCORD_ID } from "../host-gate.js";
 import { clearDropShelf, DropShelfBusyError, pauseDropShelf, resumeDropShelf } from "../drop-shelf.js";
-import { removeInitLock, tryCreateInitLock } from "../../utils/init-lock.js";
-import { progressBar } from "../../utils/progress-bar.js";
+import { removeInitLock, tryCreateInitLock } from "@akira/core/utils/init-lock.js";
+import { progressBar } from "@akira/core/utils/progress-bar.js";
 import { whenIconsSynced } from "../icon-sync.js";
 import type { AkiraCommand } from "../../types/commands.js";
 

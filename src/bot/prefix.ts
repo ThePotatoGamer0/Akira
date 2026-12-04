@@ -4,8 +4,8 @@ import {
   type Message,
   type User,
 } from "discord.js";
-import { isCardCode } from "../game/codes.js";
-import { filtersAreInvocable } from "../game/filters.js";
+import { isCardCode } from "@akira/core/game/codes.js";
+import { filtersAreInvocable } from "@akira/core/game/filters.js";
 import type { AkiraCommand } from "../types/commands.js";
 
 export function commandPrefix(): string {

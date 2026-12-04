@@ -8,12 +8,12 @@ import {
   type TextBasedChannel,
   type User,
 } from "discord.js";
-import { positionFromEmoji } from "../../game/balance.js";
-import { rememberGrab } from "../../game/cards.js";
+import { positionFromEmoji } from "@akira/core/game/balance.js";
+import { rememberGrab } from "@akira/core/game/cards.js";
 import { queueBurnWarm } from "../drop-shelf.js";
-import { claimReaction, loadDrop } from "../../game/drops.js";
-import { GameError } from "../../game/errors.js";
-import { isInitLocked } from "../../utils/init-lock.js";
+import { claimReaction, loadDrop } from "@akira/core/game/drops.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { isInitLocked } from "@akira/core/utils/init-lock.js";
 import { grabNoticeText } from "../grab-notices.js";
 import { hostIsInGuild, privateServerMessage } from "../host-gate.js";
 import { queueCooldownReminder } from "../reminder-schedule.js";

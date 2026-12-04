@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT } from "../../utils/paths.js";
+import { ROOT } from "@akira/core/utils/paths.js";
 
 /**
  * One line saying what the last init deleted from the catalog. The site writes its own changelog,

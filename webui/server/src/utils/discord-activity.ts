@@ -1,5 +1,5 @@
 import { prisma } from "../db/client.js";
-import { sanitizeDiscordAvatarHash } from "../../../../src/utils/discord-avatar.js";
+import { sanitizeDiscordAvatarHash } from "@akira/core/utils/discord-avatar.js";
 
 type DiscordProfile = { id: string; username: string; avatar: string | null };
 

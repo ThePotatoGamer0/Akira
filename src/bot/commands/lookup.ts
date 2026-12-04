@@ -12,12 +12,12 @@ import {
   type Client,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { QUALITIES } from "../../game/balance.js";
-import { LOOKUP_PAGE_SIZE, editionCirculation, getLookupCharacter, searchCharacters } from "../../game/cards.js";
-import { editionIndexForVariant, editionOrder } from "../../game/editions.js";
-import { qualityStars } from "../../game/display.js";
-import { icon } from "../../utils/icons.js";
-import { variantArtPath } from "../../utils/paths.js";
+import { QUALITIES } from "@akira/core/game/balance.js";
+import { LOOKUP_PAGE_SIZE, editionCirculation, getLookupCharacter, searchCharacters } from "@akira/core/game/cards.js";
+import { editionIndexForVariant, editionOrder } from "@akira/core/game/editions.js";
+import { qualityStars } from "@akira/core/game/display.js";
+import { icon } from "@akira/core/utils/icons.js";
+import { variantArtPath } from "@akira/core/utils/paths.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

@@ -1,4 +1,4 @@
-/** Keep in sync with `src/utils/akira-address-name.ts` (root). */
+/** Keep in sync with `packages/core/src/utils/akira-address-name.ts`. */
 
 export const PREFERRED_NAME_MAX = 15;
 

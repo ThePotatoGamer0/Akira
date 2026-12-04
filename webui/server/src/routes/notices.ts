@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listNotices, markNoticeRead, markNoticesRead } from "../../../../src/game/notices.js";
+import { listNotices, markNoticeRead, markNoticesRead } from "@akira/core/game/notices.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 export const noticesRouter = Router();

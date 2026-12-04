@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export const ROOT = process.env["AKIRA_ROOT"] ? path.resolve(process.env["AKIRA_ROOT"]) : path.join(here, "..", "..");
+/** The repository root: four levels above this file in src/ and in dist/ alike. */
+export const ROOT = process.env["AKIRA_ROOT"] ? path.resolve(process.env["AKIRA_ROOT"]) : path.join(here, "..", "..", "..", "..");
 
 export const INIT_LOCK = path.join(ROOT, "init.lock");
 

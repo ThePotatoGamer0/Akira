@@ -11,9 +11,9 @@ import {
   type Client,
   type Message,
 } from "discord.js";
-import { getCard, lastGrabbedCard } from "../../game/cards.js";
-import { burnOwnedCard, quoteOwnedBurn } from "../../game/economy.js";
-import { GameError } from "../../game/errors.js";
+import { getCard, lastGrabbedCard } from "@akira/core/game/cards.js";
+import { burnOwnedCard, quoteOwnedBurn } from "@akira/core/game/economy.js";
+import { GameError } from "@akira/core/game/errors.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

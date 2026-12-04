@@ -9,9 +9,9 @@ import {
   type Client,
   type Message,
 } from "discord.js";
-import { prisma } from "../../db/client.js";
-import { TRADE_DAILY_PAIR_VALUE } from "../../game/balance.js";
-import { GameError } from "../../game/errors.js";
+import { prisma } from "@akira/core/db/client.js";
+import { TRADE_DAILY_PAIR_VALUE } from "@akira/core/game/balance.js";
+import { GameError } from "@akira/core/game/errors.js";
 import {
   addToMultitrade,
   agreeMultitrade,
@@ -24,8 +24,8 @@ import {
   viewMultitrade,
   type MultitradeSide,
   type MultitradeView,
-} from "../../game/multitrade.js";
-import { parseTradeOffer } from "../../game/multitrade-text.js";
+} from "@akira/core/game/multitrade.js";
+import { parseTradeOffer } from "@akira/core/game/multitrade-text.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 import { sendWishlistReceipt } from "../wishlist-dm.js";

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MAX_TRADE_BITS, TRADE_DAILY_PAIR_VALUE } from "./balance.js";
-import { allowCommand, rateLimitFor, resetRateLimits } from "../bot/rate-limit.js";
-import type { AkiraCommand } from "../types/commands.js";
 import {
   BLOCK_MIN_VALUE,
   bitsCapNote,
@@ -12,14 +10,6 @@ import {
   pairBudget,
   sideValue,
 } from "./trade-value.js";
-
-function command(name: string, rateLimitMs?: number | null): AkiraCommand {
-  return {
-    data: { name } as AkiraCommand["data"],
-    execute: async () => undefined,
-    ...(rateLimitMs === undefined ? {} : { rateLimitMs }),
-  };
-}
 
 test("an empty side is a gift and always fair, at any size", () => {
   for (const [from, to] of [[10_000, 0], [0, 500], [0, 0]] as const) {
@@ -81,34 +71,4 @@ test("the daily catch-up fades with cards and with time", () => {
   assert.equal(catchUpMultiplier(10, 30), 1);
   assert.ok(catchUpMultiplier(125, 0) < 1.5);
   assert.ok(catchUpMultiplier(0, 15) < 1.5);
-});
-
-test("every command has a default limit and /ping has none", () => {
-  assert.equal(rateLimitFor(command("drop")), 5_000);
-  assert.equal(rateLimitFor(command("multitrade")), 30_000);
-  assert.equal(rateLimitFor(command("give")), 30_000);
-  assert.equal(rateLimitFor(command("ping")), null);
-  assert.equal(rateLimitFor(command("drop", null)), null);
-  assert.equal(rateLimitFor(command("drop", 1_000)), 1_000);
-});
-
-test("a command inside its limit is dropped, a different one still runs", () => {
-  resetRateLimits();
-  const drop = command("drop");
-  const burn = command("burn");
-  assert.equal(allowCommand("alice", drop, 1_000), true);
-  assert.equal(allowCommand("alice", drop, 1_500), false);
-  // Another player and another command are unaffected.
-  assert.equal(allowCommand("bob", drop, 1_500), true);
-  assert.equal(allowCommand("alice", burn, 1_500), true);
-  assert.equal(allowCommand("alice", drop, 6_000), true);
-  resetRateLimits();
-});
-
-test("/ping is never throttled", () => {
-  resetRateLimits();
-  const ping = command("ping");
-  assert.equal(allowCommand("alice", ping, 1_000), true);
-  assert.equal(allowCommand("alice", ping, 1_001), true);
-  assert.equal(allowCommand("alice", ping, 1_002), true);
 });

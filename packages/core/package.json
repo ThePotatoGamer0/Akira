@@ -1,0 +1,21 @@
+{
+  "name": "@akira/core",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Game logic, card renderer and database client shared by the bot and the WebUI API.",
+  "exports": {
+    "./*.js": "./dist/*.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.6.0",
+    "@prisma/client": "^7.6.0",
+    "better-sqlite3": "^12.8.0",
+    "canvas": "^3.2.2",
+    "sharp": "^0.34.5",
+    "upng-js": "^2.1.0"
+  }
+}

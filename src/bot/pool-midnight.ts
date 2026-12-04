@@ -1,7 +1,7 @@
 import type { Client } from "discord.js";
-import { buffName, startOfUtcDay } from "../game/buffs.js";
-import { rollDuePools, type PoolPollVotes, type PoolRollResult } from "../game/live-buffs.js";
-import { resolveDropChannelId } from "../game/drops.js";
+import { buffName, startOfUtcDay } from "@akira/core/game/buffs.js";
+import { rollDuePools, type PoolPollVotes, type PoolRollResult } from "@akira/core/game/live-buffs.js";
+import { resolveDropChannelId } from "@akira/core/game/drops.js";
 import { hostIsInGuild } from "./host-gate.js";
 import { forgetPoolPoll, maybeOpenPoolPoll, readPoolPoll } from "./pool-poll.js";
 

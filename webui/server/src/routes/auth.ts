@@ -10,7 +10,7 @@ import {
 import { createVerificationCode, consumeVerificationCode } from "../utils/verificationCodes.js";
 import { sendVerificationDm } from "../utils/notify-bot.js";
 import { userIsAdmin } from "../host.js";
-import { seriesTitleStyle } from "../../../../src/game/series-meta.js";
+import { seriesTitleStyle } from "@akira/core/game/series-meta.js";
 import { akiraAddressName, sanitizePreferredName } from "../utils/akira-address-name.js";
 
 const COLLECTION_ORDERS = new Set(["auto", "character", "series", "quality", "tag", "recent"]);

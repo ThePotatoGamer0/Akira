@@ -1,4 +1,4 @@
-import { DEFAULT_RATE_LIMIT_MS, TRADE_RATE_LIMIT_MS } from "../game/balance.js";
+import { DEFAULT_RATE_LIMIT_MS, TRADE_RATE_LIMIT_MS } from "@akira/core/game/balance.js";
 import type { AkiraCommand } from "../types/commands.js";
 
 /**

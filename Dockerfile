@@ -8,28 +8,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY package.json package-lock.json prisma.config.ts tsconfig.json ./
 COPY prisma ./prisma
-COPY webui/server/package.json webui/server/package-lock.json ./webui/server/
+COPY packages/core/package.json ./packages/core/package.json
+COPY webui/server/package.json ./webui/server/package.json
 ENV DATABASE_URL=file:/data/akira.db
+# One install for the whole workspace: the bot, @akira/core and the WebUI API share this lockfile.
 RUN npm ci
-WORKDIR /app/webui/server
-RUN npm ci
-WORKDIR /app
 
 COPY src ./src
+COPY packages/core/tsconfig.json ./packages/core/tsconfig.json
+COPY packages/core/src ./packages/core/src
 COPY webui/server/src ./webui/server/src
 COPY webui/server/tsconfig.json ./webui/server/tsconfig.json
 COPY scripts/build.mjs ./scripts/build.mjs
 COPY input ./input
 
-# TypeScript is compiled here, once: src -> dist and webui/server/src -> webui/server/dist.
-# The generated Prisma client lives in src/generated, so it is compiled along with the bot.
+# TypeScript is compiled here, once, each package beside its own source:
+#   packages/core/src -> packages/core/dist, src -> dist, webui/server/src -> webui/server/dist.
+# The generated Prisma client lives in packages/core/src/generated, so it is compiled with the core.
 RUN npx prisma generate && node scripts/build.mjs
 
 # Drop tsx, esbuild and node-gyp. The native modules stay as built.
 # prune keeps typescript (an optional peer of Prisma) and the @types packages that Prisma and
 # discord.js depend on, but nothing loads them at run time, so they are removed by hand.
-RUN npm prune --omit=dev \
-  && npm --prefix webui/server prune --omit=dev \
+RUN mkdir -p webui/server/node_modules \
+  && npm prune --omit=dev \
   && rm -rf node_modules/typescript node_modules/@types webui/server/node_modules/typescript webui/server/node_modules/@types \
   && rm -f node_modules/.bin/tsc node_modules/.bin/tsserver webui/server/node_modules/.bin/tsc webui/server/node_modules/.bin/tsserver \
   && for tree in node_modules webui/server/node_modules; do \
@@ -51,7 +53,8 @@ ENV AKIRA_INTERNAL_PORT=3847
 ENV BOT_INTERNAL_URL=http://127.0.0.1:3847
 
 # Only what runs: compiled JavaScript, production node_modules, and the data the bot reads.
-# The package.json files stay because they mark both trees as ES modules.
+# The package.json files stay because they mark each package as ES modules, and node_modules/@akira/core
+# is a link to packages/core that Node follows through that package's "exports" map into dist.
 # No TypeScript source is copied: the workers pick the .ts file when one sits beside them.
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/prisma.config.ts ./prisma.config.ts
@@ -59,6 +62,8 @@ COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/input ./input
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/packages/core/package.json ./packages/core/package.json
+COPY --from=build /app/packages/core/dist ./packages/core/dist
 COPY --from=build /app/webui/server/package.json ./webui/server/package.json
 COPY --from=build /app/webui/server/node_modules ./webui/server/node_modules
 COPY --from=build /app/webui/server/dist ./webui/server/dist

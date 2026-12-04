@@ -1,5 +1,5 @@
 import { PermissionFlagsBits, StickerFormatType, type Client } from "discord.js";
-import { resolveDropChannelId } from "../game/drops.js";
+import { resolveDropChannelId } from "@akira/core/game/drops.js";
 
 function configuredGuildId(client: Client): string | null {
   const env = process.env["DISCORD_GUILD_ID"] ?? process.env["AKIRA_GUILD_ID"] ?? "";

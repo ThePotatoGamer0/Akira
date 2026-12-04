@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { GameError } from "./errors.js";
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "akira-mtrade-"));
 const dbFile = path.join(dir, "test.db");
 

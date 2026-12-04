@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Router } from "express";
 import express from "express";
-import { collectRedrawJobs, isCardCacheFileName } from "../../../../src/game/card-cache.js";
+import { collectRedrawJobs, isCardCacheFileName } from "@akira/core/game/card-cache.js";
 import {
   cancelFarmSession,
   claimFarmJobs,
@@ -13,10 +13,10 @@ import {
   newFarmToken,
   peekFarmJob,
   startFarmSession,
-} from "../../../../src/game/card-farm.js";
-import { writeCardCacheFile } from "../../../../src/game/compose.js";
-import { cachedGroupFile } from "../../../../src/game/card-redraw.js";
-import { DIR_INPUT_FRAMES, variantArtPath } from "../../../../src/utils/paths.js";
+} from "@akira/core/game/card-farm.js";
+import { writeCardCacheFile } from "@akira/core/game/compose.js";
+import { cachedGroupFile } from "@akira/core/game/card-redraw.js";
+import { DIR_INPUT_FRAMES, variantArtPath } from "@akira/core/utils/paths.js";
 
 const SAFE = /^[a-zA-Z0-9_-]+$/;
 const SAFE_FILE = /^[a-zA-Z0-9._-]+\.(png|jpe?g|webp|gif)$/i;

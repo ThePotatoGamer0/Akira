@@ -1,5 +1,5 @@
 import { SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
-import { addWishlist, removeWishlist, showWishlist } from "../../game/cards.js";
+import { addWishlist, removeWishlist, showWishlist } from "@akira/core/game/cards.js";
 import type { AkiraCommand } from "../../types/commands.js";
 import { sendGameError } from "../reply.js";
 

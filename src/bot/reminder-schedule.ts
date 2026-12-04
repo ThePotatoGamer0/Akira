@@ -1,8 +1,8 @@
 import type { Client } from "discord.js";
-import type { CooldownType } from "../generated/prisma/client.js";
-import { prisma } from "../db/client.js";
-import { recordCooldownNotice } from "../game/notices.js";
-import { reminderLabel, type ReminderAction } from "../game/reminders.js";
+import type { CooldownType } from "@akira/core/generated/prisma/client.js";
+import { prisma } from "@akira/core/db/client.js";
+import { recordCooldownNotice } from "@akira/core/game/notices.js";
+import { reminderLabel, type ReminderAction } from "@akira/core/game/reminders.js";
 import { REMINDER_DM_TTL_MS, rememberEphemeralDm } from "./dm-mailbox.js";
 
 /** A trade timer is set silently after a deal; there is no reminder to schedule for it. */

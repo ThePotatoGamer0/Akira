@@ -1,5 +1,5 @@
 import type { Client, GuildMember, Message, PartialMessage } from "discord.js";
-import { resolveDropChannelId } from "../game/drops.js";
+import { resolveDropChannelId } from "@akira/core/game/drops.js";
 import { readSpeakerMark, websiteSpeaker } from "./website-message.js";
 
 /**

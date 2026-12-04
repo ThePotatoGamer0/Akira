@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import { parentPort } from "node:worker_threads";
-import type { Quality } from "../game/balance.js";
-import { ensureCardImage, visualKind, type CardImageRequest } from "../game/compose.js";
-import { renderDropStripFromStills } from "../renderer/drop-strip.js";
+import type { Quality } from "@akira/core/game/balance.js";
+import { ensureCardImage, visualKind, type CardImageRequest } from "@akira/core/game/compose.js";
+import { renderDropStripFromStills } from "@akira/core/renderer/drop-strip.js";
 
 type StripSlot = {
   variantId: string;
