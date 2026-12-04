@@ -111,6 +111,10 @@ export function workerUrl(): URL {
   return new URL("./drop-shelf-worker.js", import.meta.url);
 }
 
+function isTypeScriptWorker(): boolean {
+  return workerUrl().pathname.endsWith(".ts");
+}
+
 function isTsxImport(spec: string): boolean {
   return spec === "tsx" || spec === "tsx/esm" || spec.includes("/tsx/dist/");
 }
@@ -134,6 +138,8 @@ export function workerExecArgv(): string[] {
       if (arg.startsWith("--import=") && isTsxImport(spec)) sawTsx = true;
     }
   }
+  // A compiled worker needs neither tsx nor the hook, and the production image has no tsx.
+  if (!isTypeScriptWorker()) return argv;
   // Node 22 strips types in the worker and does not install tsx on its own.
   // The register hook has to follow the tsx import or the .js specifiers stay unresolved.
   if (!sawTsx) argv.push("--import", "tsx");
