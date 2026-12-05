@@ -26,6 +26,12 @@ const HEROES: HeroArt[] = [
     artist: "Kumolin33",
     href: "https://x.com/Kumolin33",
   },
+  {
+    src: "/landing/hero-aki.jpg",
+    focus: "landing-media--aki",
+    artist: "Kumolin33",
+    href: "https://x.com/Kumolin33",
+  },
 ];
 
 function pickHero(): HeroArt {
@@ -45,11 +51,6 @@ export function LandingPage(props: { onSignIn: () => void }) {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(".landing-media img", { scale: 1.1 }, { scale: 1, duration: 2.8, ease: "power2.out" });
-      gsap.fromTo(
-        ".landing-glow",
-        { opacity: 0.35, scale: 0.92 },
-        { opacity: 1, scale: 1, duration: 2.2, ease: "power2.out" },
-      );
       gsap.from(
         ".landing-kana, .landing-brand, .landing-rule, .landing-lead, .landing-beats, .landing-actions, .landing-credit",
         {
@@ -79,7 +80,6 @@ export function LandingPage(props: { onSignIn: () => void }) {
         <img src={hero.src} alt="" />
       </div>
       <div className="landing-scrim" aria-hidden="true" />
-      <div className="landing-glow" aria-hidden="true" />
       <div className="landing-copy">
         <p className="landing-kana">ア キ ラ</p>
         <h1 className="landing-brand">
