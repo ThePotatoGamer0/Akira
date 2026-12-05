@@ -1992,11 +1992,18 @@ html[data-mode="dark"] .composer-pop > input {
 }
 
 /* ── Compare collections ──
- * Two boards side by side, each no wider than the shell itself, so the pair
- * spans a single column's width of the page rather than the whole viewport.
+ * Two whole collection pages next to each other: each board gets the shell's own
+ * width, so the pair is twice the column and breaks out of the wrapper evenly.
  */
-.compare-body {
-  width: 100%;
+@media (min-width: 900px) {
+  .compare-body {
+    --compare-column: min(900px, calc(50vw - 2rem));
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: calc(var(--compare-column) * 2 + 1.6rem);
+    max-width: none;
+    margin-left: calc(50vw - 50% - var(--compare-column) - 0.8rem);
+  }
 }
 
 .compare-grid {
@@ -2017,7 +2024,7 @@ html[data-mode="dark"] .composer-pop > input {
 }
 
 .compare-board .card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, calc((100% - 0.85rem) / 2)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, calc((100% - 0.85rem) / 2)), 1fr));
 }
 
 .compare {
