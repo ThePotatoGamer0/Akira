@@ -4836,6 +4836,14 @@ html.landing-lock body {
   transform-origin: center 40%;
 }
 
+.landing-media--makima img {
+  object-position: center center;
+}
+
+.landing-media--reze img {
+  object-position: 35% center;
+}
+
 .landing-scrim {
   background:
     linear-gradient(90deg, rgba(15, 12, 20, 0.92) 0%, rgba(15, 12, 20, 0.72) 42%, rgba(15, 12, 20, 0.28) 68%, rgba(15, 12, 20, 0.45) 100%),
@@ -4963,26 +4971,64 @@ html.landing-lock body {
   text-decoration: none;
 }
 
+.landing-credit {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(244, 239, 255, 0.55);
+  text-shadow: 0 1px 8px rgba(15, 12, 20, 0.55);
+}
+
+.landing-credit a {
+  color: rgba(244, 239, 255, 0.82);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(244, 239, 255, 0.28);
+}
+
+.landing-credit a:hover {
+  color: #fff;
+  border-bottom-color: #e879f5;
+  text-decoration: none;
+}
+
 @media (min-width: 900px) {
   .landing {
     align-items: center;
     padding-left: clamp(2rem, 8vw, 6rem);
   }
 
-  .landing-media img {
+  .landing-media--makima img {
     object-position: 62% center;
+  }
+
+  .landing-media--reze img {
+    object-position: 28% center;
   }
 }
 
 @media (max-width: 700px) {
-  .landing-media img {
+  .landing-media--makima img {
     object-position: center 35%;
+  }
+
+  .landing-media--reze img {
+    object-position: 42% 28%;
   }
 
   .landing-glow {
     inset: auto 0 18% 0;
     width: 100%;
     margin: 0 auto;
+  }
+
+  .landing-credit {
+    left: max(1.25rem, env(safe-area-inset-left));
+    right: auto;
   }
 
   .landing-scrim {

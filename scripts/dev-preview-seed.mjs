@@ -61,5 +61,46 @@ for (const variant of variants) {
   print += 1;
 }
 
-console.log(`Demo user ready: ${USERNAME} / ${PASSWORD} (${variants.length} cards)`);
+const other = await prisma.user.upsert({
+  where: { discordId: "preview-local-0002" },
+  create: {
+    discordId: "preview-local-0002",
+    discordUsername: "preview2",
+    preferredName: "Preview Two",
+    passwordHash,
+    bits: 4200,
+  },
+  update: {
+    discordUsername: "preview2",
+    preferredName: "Preview Two",
+    passwordHash,
+    bits: 4200,
+  },
+});
+
+const otherVariants = await prisma.cardVariant.findMany({
+  take: 24,
+  skip: 20,
+  orderBy: { id: "asc" },
+  select: { id: true },
+});
+await prisma.card.deleteMany({ where: { ownerId: other.id } });
+let otherPrint = 1;
+for (const variant of otherVariants) {
+  const id = await mintCardCode(async (code) => Boolean(await prisma.card.findUnique({ where: { id: code } })));
+  await prisma.card.create({
+    data: {
+      id,
+      variantId: variant.id,
+      assetKey: variant.id,
+      frameId: null,
+      printNumber: otherPrint,
+      quality: QUALITIES[otherPrint % QUALITIES.length],
+      ownerId: other.id,
+    },
+  });
+  otherPrint += 1;
+}
+
+console.log(`Demo users ready: ${USERNAME} / ${PASSWORD} (${variants.length} cards), preview2 / preview (${otherVariants.length} cards)`);
 await prisma.$disconnect();
