@@ -1992,17 +1992,11 @@ html[data-mode="dark"] .composer-pop > input {
 }
 
 /* ── Compare collections ──
- * The chrome keeps its reading width. Only the two boards break out of it and
- * run edge to edge, so they sit side by side across the whole desktop.
+ * Two boards side by side, each no wider than the shell itself, so the pair
+ * spans a single column's width of the page rather than the whole viewport.
  */
-@media (min-width: 900px) {
-  .compare-body {
-    width: 100vw;
-    max-width: 100vw;
-    margin-left: calc(50% - 50vw);
-    padding: 0 1.25rem;
-    box-sizing: border-box;
-  }
+.compare-body {
+  width: 100%;
 }
 
 .compare-grid {
