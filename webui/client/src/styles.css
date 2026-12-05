@@ -1992,8 +1992,9 @@ html[data-mode="dark"] .composer-pop > input {
 }
 
 /* ── Compare collections ──
- * Two whole collection pages next to each other: each board gets the shell's own
- * width, so the pair is twice the column and breaks out of the wrapper evenly.
+ * Two collection pages next to each other. Each board is a whole page where there
+ * is room, and drops to half the viewport when two pages would not fit, so the
+ * pair never needs sideways scrolling. The pair is centred on the window.
  */
 @media (min-width: 900px) {
   .compare-body {
