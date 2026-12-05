@@ -58,6 +58,8 @@ export type PreparedDrop = {
   expiresAt: Date;
   slots: PresentedSlot[];
   wishlistWatchers: WishlistWatcher[];
+  /** Characters in this drop that are on the dropper's own wishlist (channel note only). */
+  dropperWishlistNames: string[];
   dropsSinceMint: number;
   fromShelf: boolean;
 };
@@ -172,6 +174,31 @@ async function wishlistWatchersForSlots(
     discordId,
     names: [...ids].map((id) => slotsById.get(id)?.characterName ?? "").filter(Boolean),
   }));
+}
+
+/** Names of characters in this drop that this Discord user has wishlisted. */
+export async function dropperWishlistNamesForSlots(
+  slots: PresentedSlot[],
+  discordId: string,
+): Promise<string[]> {
+  const slotsById = new Map(slots.map((slot) => [slot.characterId, slot]));
+  if (slotsById.size === 0) return [];
+  const rows = await prisma.wishlist.findMany({
+    where: {
+      characterId: { in: [...slotsById.keys()] },
+      user: { discordId },
+    },
+    select: { characterId: true },
+  });
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (seen.has(row.characterId)) continue;
+    seen.add(row.characterId);
+    const name = slotsById.get(row.characterId)?.characterName;
+    if (name) names.push(name);
+  }
+  return names;
 }
 
 export type WishlistHeadsUp = {
@@ -309,7 +336,10 @@ export async function prepareDrop(input: {
   const effects = await activeEffects(user.id, input.guildId);
   const rng = input.rng ?? Math.random;
   const rolled = await rolledSlots(effects, frameId, user.dropsSinceMint, rng, input.presetSlots ?? null);
-  const watchers = await wishlistWatchersForSlots(rolled.slots, input.discordId);
+  const [watchers, dropperWishlistNames] = await Promise.all([
+    wishlistWatchersForSlots(rolled.slots, input.discordId),
+    dropperWishlistNamesForSlots(rolled.slots, input.discordId),
+  ]);
   await claimDropCooldown(user.id, effects.dropCooldownMs);
 
   return {
@@ -321,6 +351,7 @@ export async function prepareDrop(input: {
     expiresAt: new Date(Date.now() + DROP_OPEN_MS),
     slots: rolled.slots,
     wishlistWatchers: watchers,
+    dropperWishlistNames,
     dropsSinceMint: rolled.dropsSinceMint,
     fromShelf: rolled.fromShelf,
   };
@@ -456,6 +487,7 @@ function present(drop: DropWithSlots, serverFrame: number): DropPresentation {
     dropCooldownMs: DROP_COOLDOWN_MS,
     expiresAt: drop.expiresAt,
     wishlistWatchers: [],
+    dropperWishlistNames: [],
     dropsSinceMint: 0,
     fromShelf: false,
     slots: drop.slots

@@ -1,6 +1,7 @@
 import type { ButtonInteraction, StringSelectMenuInteraction } from "discord.js";
 import { handleCollectionButton } from "./commands/collection.js";
 import { handleChecklistButton } from "./commands/checklist.js";
+import { handleHelpSelect } from "./commands/help.js";
 import { handleLookupButton, handleLookupSelect } from "./commands/lookup.js";
 import { handleBurnConfirmButton } from "./commands/burn.js";
 import { handleMultiburnButton } from "./commands/multiburn.js";
@@ -26,6 +27,9 @@ export async function dispatchMessageComponent(
     if (await handleChecklistButton(interaction)) return true;
     return handleLookupButton(interaction);
   }
-  if (interaction.isStringSelectMenu()) return handleLookupSelect(interaction);
+  if (interaction.isStringSelectMenu()) {
+    if (await handleHelpSelect(interaction)) return true;
+    return handleLookupSelect(interaction);
+  }
   return false;
 }

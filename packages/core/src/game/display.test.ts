@@ -82,6 +82,14 @@ test("the drop line names how many cards are in the picture", () => {
   assert.equal(dropAnnouncement("9"), "<@9> is dropping 3 cards!");
   assert.equal(dropAnnouncement("9", 1), "<@9> is dropping 1 card!");
   assert.equal(dropAnnouncement("9", 4), "<@9> is dropping 4 cards!");
+  assert.equal(
+    dropAnnouncement("9", 3, ["Power"]),
+    "<@9> is dropping 3 cards! **Power** is on <@9>'s wishlist!",
+  );
+  assert.equal(
+    dropAnnouncement("9", 3, ["Power", "Makima"]),
+    "<@9> is dropping 3 cards! **Power**, **Makima** are on <@9>'s wishlist!",
+  );
 });
 
 test("a wishlist drop DM names the characters and jumps to the drop", () => {

@@ -29,9 +29,14 @@ export function dropMessageFromStrip(input: {
   slots: PresentedSlot[];
   strip: Buffer;
   animated: boolean;
+  dropperWishlistNames?: string[] | undefined;
 }) {
   const name = input.animated ? "drop.gif" : "drop.png";
-  const announcement = dropAnnouncement(input.dropperDiscordId, input.slots.length);
+  const announcement = dropAnnouncement(
+    input.dropperDiscordId,
+    input.slots.length,
+    input.dropperWishlistNames ?? [],
+  );
   return {
     content: announcement,
     embeds: [],
@@ -42,6 +47,7 @@ export function dropMessageFromStrip(input: {
 export async function renderDropMessage(input: {
   dropperDiscordId: string;
   slots: PresentedSlot[];
+  dropperWishlistNames?: string[] | undefined;
 }) {
   const strip = await renderDropStripBuffer(input.slots);
   return dropMessageFromStrip({
@@ -49,5 +55,6 @@ export async function renderDropMessage(input: {
     slots: input.slots,
     strip: strip.data,
     animated: strip.animated,
+    ...(input.dropperWishlistNames ? { dropperWishlistNames: input.dropperWishlistNames } : {}),
   });
 }

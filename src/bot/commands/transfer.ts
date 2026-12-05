@@ -128,32 +128,36 @@ async function readCard(card: TransferCard, frameId: number): Promise<{ data: Bu
   return { data: await fs.readFile(imagePath), animated: kind === "shiny" };
 }
 
-async function replyOffer(interaction: ChatInputCommandInteraction, view: TransferView): Promise<void> {
-  const serverFrame = await serverDefaultFrame(interaction.guildId);
+/** Rebuild the trade/give attachment so updates keep the image inside the embed. */
+async function offerImage(
+  view: TransferView,
+  guildId: string | null,
+): Promise<{ data: Buffer; name: string } | undefined> {
+  const serverFrame = await serverDefaultFrame(guildId);
   const fromFrame = await personalDefaultFrame(view.fromDiscordId);
-  const toFrame = await personalDefaultFrame(view.toDiscordId);
+  const toFrame = view.kind === "trade" ? await personalDefaultFrame(view.toDiscordId) : null;
   if (view.kind === "trade") {
-    if (!view.fromCard || !view.toCard) throw new GameError("missing", "Akira couldn't find that card anymore.");
-    if (!canDraw(view.fromCard, view.toCard)) {
-      await interaction.reply(await transferMessage(view, interaction.guildId));
-      return;
-    }
+    if (!view.fromCard || !view.toCard || !canDraw(view.fromCard, view.toCard)) return undefined;
     const [left, right] = await Promise.all([
       readCard(view.fromCard, displayFrameId(view.fromCard.frameId, serverFrame, fromFrame)),
       readCard(view.toCard, displayFrameId(view.toCard.frameId, serverFrame, toFrame)),
     ]);
     const pair = await renderTradePair(left.data, right.data, left.animated || right.animated);
-    const file = { data: pair.data, name: pair.animated ? "trade.gif" : "trade.png" };
-    await interaction.reply(await transferMessage(view, interaction.guildId, file));
-    return;
+    return { data: pair.data, name: pair.animated ? "trade.gif" : "trade.png" };
   }
-  if (!view.fromCard) throw new GameError("missing", "Akira couldn't find that card anymore.");
-  if (!canDraw(view.fromCard)) {
-    await interaction.reply(await transferMessage(view, interaction.guildId));
-    return;
-  }
+  if (!view.fromCard || !canDraw(view.fromCard)) return undefined;
   const image = await readCard(view.fromCard, displayFrameId(view.fromCard.frameId, serverFrame, fromFrame));
-  const file = { data: image.data, name: image.animated ? "card.gif" : "card.png" };
+  return { data: image.data, name: image.animated ? "card.gif" : "card.png" };
+}
+
+async function replyOffer(interaction: ChatInputCommandInteraction, view: TransferView): Promise<void> {
+  if (view.kind === "trade" && (!view.fromCard || !view.toCard)) {
+    throw new GameError("missing", "Akira couldn't find that card anymore.");
+  }
+  if (view.kind === "give" && !view.fromCard) {
+    throw new GameError("missing", "Akira couldn't find that card anymore.");
+  }
+  const file = await offerImage(view, interaction.guildId);
   await interaction.reply(await transferMessage(view, interaction.guildId, file));
 }
 
@@ -226,7 +230,8 @@ export async function handleTransferButton(interaction: ButtonInteraction): Prom
       if ((side !== "from" && side !== "to") || !offerId) return false;
       const expired = await claimExpiry(offerId);
       if (expired) {
-        await interaction.update(await transferMessage(expired, interaction.guildId));
+        const file = await offerImage(expired, interaction.guildId);
+        await interaction.update(await transferMessage(expired, interaction.guildId, file));
         return true;
       }
       const view = await offerSide(offerId, interaction.user.id);
@@ -246,7 +251,8 @@ export async function handleTransferButton(interaction: ButtonInteraction): Prom
       ?? (parts[1] === "no"
         ? await cancelTransfer(offerId, interaction.user.id)
         : await acceptTransfer(offerId, interaction.user.id));
-    await interaction.update(await transferMessage(view, interaction.guildId));
+    const file = await offerImage(view, interaction.guildId);
+    await interaction.update(await transferMessage(view, interaction.guildId, file));
     if (!expired && parts[1] === "yes" && view.status === "done" && view.wishlistCleared.length > 0) {
       void sendWishlistReceipt(interaction.client, view.toDiscordId, view.wishlistCleared);
     }
