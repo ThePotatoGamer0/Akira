@@ -32,6 +32,36 @@ const HEROES: HeroArt[] = [
     artist: "Kumolin33",
     href: "https://x.com/Kumolin33",
   },
+  {
+    src: "/landing/hero-talia.jpg",
+    focus: "landing-media--talia",
+    artist: "Kumolin33",
+    href: "https://x.com/Kumolin33",
+  },
+  {
+    src: "/landing/hero-frieren.jpg",
+    focus: "landing-media--frieren",
+    artist: "霸蜜",
+    href: "https://www.pixiv.net/en/users/68709363",
+  },
+  {
+    src: "/landing/hero-lucy.jpg",
+    focus: "landing-media--lucy",
+    artist: "NR",
+    href: "https://www.pixiv.net/en/users/755764",
+  },
+  {
+    src: "/landing/hero-sungjinwoo.jpg",
+    focus: "landing-media--sungjinwoo",
+    artist: "Crain1Art",
+    href: "https://x.com/Crain1Art",
+  },
+  {
+    src: "/landing/hero-yor.jpg",
+    focus: "landing-media--yor",
+    artist: "木子翔",
+    href: "https://www.pixiv.net/en/users/652180",
+  },
 ];
 
 function pickHero(): HeroArt {
@@ -52,7 +82,7 @@ export function LandingPage(props: { onSignIn: () => void }) {
     const ctx = gsap.context(() => {
       gsap.fromTo(".landing-media img", { scale: 1.1 }, { scale: 1, duration: 2.8, ease: "power2.out" });
       gsap.from(
-        ".landing-kana, .landing-brand, .landing-rule, .landing-lead, .landing-beats, .landing-actions, .landing-credit",
+        ".landing-credit, .landing-kana, .landing-brand, .landing-rule, .landing-lead, .landing-beats, .landing-actions",
         {
           y: 28,
           opacity: 0,
@@ -80,6 +110,12 @@ export function LandingPage(props: { onSignIn: () => void }) {
         <img src={hero.src} alt="" />
       </div>
       <div className="landing-scrim" aria-hidden="true" />
+      <p className="landing-credit">
+        Art by{" "}
+        <a href={hero.href} target="_blank" rel="noreferrer">
+          @{hero.artist}
+        </a>
+      </p>
       <div className="landing-copy">
         <p className="landing-kana">ア キ ラ</p>
         <h1 className="landing-brand">
@@ -111,12 +147,6 @@ export function LandingPage(props: { onSignIn: () => void }) {
           </a>
         </div>
       </div>
-      <p className="landing-credit">
-        Art by{" "}
-        <a href={hero.href} target="_blank" rel="noreferrer">
-          @{hero.artist}
-        </a>
-      </p>
     </main>
   );
 }

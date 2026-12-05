@@ -4848,6 +4848,26 @@ html.landing-lock body {
   object-position: center 20%;
 }
 
+.landing-media--talia img {
+  object-position: center 22%;
+}
+
+.landing-media--frieren img {
+  object-position: center 18%;
+}
+
+.landing-media--lucy img {
+  object-position: center 15%;
+}
+
+.landing-media--sungjinwoo img {
+  object-position: center 18%;
+}
+
+.landing-media--yor img {
+  object-position: center 20%;
+}
+
 .landing-scrim {
   background:
     linear-gradient(90deg, rgba(15, 12, 20, 0.92) 0%, rgba(15, 12, 20, 0.72) 42%, rgba(15, 12, 20, 0.28) 68%, rgba(15, 12, 20, 0.45) 100%),
@@ -4968,6 +4988,7 @@ html.landing-lock body {
   position: absolute;
   right: max(1.25rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 2;
   margin: 0;
   font-size: 0.78rem;
   font-weight: 500;
@@ -5006,6 +5027,18 @@ html.landing-lock body {
   .landing-media--aki img {
     object-position: center 18%;
   }
+
+  .landing-media--talia img {
+    object-position: 55% 20%;
+  }
+
+  .landing-media--sungjinwoo img {
+    object-position: 58% 15%;
+  }
+
+  .landing-media--yor img {
+    object-position: 48% 18%;
+  }
 }
 
 @media (max-width: 700px) {
@@ -5021,7 +5054,17 @@ html.landing-lock body {
     object-position: center 12%;
   }
 
+  .landing-media--talia img,
+  .landing-media--frieren img,
+  .landing-media--lucy img,
+  .landing-media--sungjinwoo img,
+  .landing-media--yor img {
+    object-position: center 18%;
+  }
+
   .landing-credit {
+    top: max(0.85rem, env(safe-area-inset-top));
+    bottom: auto;
     left: max(1.25rem, env(safe-area-inset-left));
     right: auto;
   }
