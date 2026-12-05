@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CardOverlay } from "../components/collection/CardOverlay.js";
 import { CollectionGrid } from "../components/collection/CollectionGrid.js";
+import { CompareBoard } from "../components/collection/CompareBoard.js";
 import { TagMenu } from "../components/collection/TagMenu.js";
 import { NappingNotice } from "../components/NappingNotice.js";
 import { MenuSelect } from "../components/MenuSelect.js";
 import { COLLECTION_ORDERS, collectionOrder, type CollectionOrder } from "../lib/collectionView.js";
+import type { CompareState } from "../lib/compareCollections.js";
 import { studioFrames } from "../lib/frames.js";
 import type { CollectionCard, CollectionSlice, CollectionStudio, Me } from "../types/index.js";
 
@@ -479,6 +481,50 @@ export function CollectionPage(props: {
     : `${owned} ${owned === 1 ? "card" : "cards"}`;
   const napping = Boolean(error && cards.length === 0 && !loading);
 
+  const playerOptions = players.some((player) => player.id === props.me.id)
+    ? players
+    : [{ id: props.me.id, name: props.me.displayName }, ...players];
+  const compareParam = params.get("compare") === "1";
+  const [compareState, setCompareState] = useState<CompareState>(() => {
+    const other = playerOptions.find((player) => player.id !== props.me.id)?.id ?? props.me.id;
+    return {
+      left: { userId: props.me.id, q: "", order: collectionOrder(props.me.collectionOrder), want: false },
+      right: { userId: other, q: "", order: collectionOrder(props.me.collectionOrder), want: false },
+      linked: true,
+    };
+  });
+
+  function enterCompare() {
+    const next = new URLSearchParams(params);
+    next.set("compare", "1");
+    next.delete("player");
+    next.delete("card");
+    setParams(next);
+  }
+
+  function leaveCompare() {
+    const next = new URLSearchParams(params);
+    next.delete("compare");
+    setParams(next, { replace: true });
+  }
+
+  if (compareParam) {
+    return (
+      <div className="collection-page">
+        <CompareBoard
+          state={compareState}
+          players={playerOptions}
+          me={props.me}
+          studio={studio}
+          fetchApi={props.fetchApi}
+          liveRev={props.liveRev}
+          onChange={setCompareState}
+          onExit={leaveCompare}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="collection-page">
       <div className="collection-head" ref={headRef}>
@@ -488,10 +534,7 @@ export function CollectionPage(props: {
             label="Choose whose collection"
             value={viewedId}
             display={viewingSelf ? "Your" : possessive(viewedName)}
-            options={(players.some((player) => player.id === props.me.id)
-              ? players
-              : [{ id: props.me.id, name: props.me.displayName }, ...players]
-            ).map((player) => ({
+            options={playerOptions.map((player) => ({
               value: player.id,
               label: player.id === props.me.id ? "Your collection" : `${possessive(player.name)} collection`,
             }))}
@@ -536,6 +579,9 @@ export function CollectionPage(props: {
             setSearch((current) => (current.order === next ? current : { ...current, order: next, page: 0 }));
           }}
         />
+        <button type="button" className="secondary collection-tags collection-compare-entry" onClick={enterCompare}>
+          Compare
+        </button>
         {viewingSelf ? (
           <button type="button" className="secondary collection-tags" onClick={() => setTagsOpen(true)}>
             Tags

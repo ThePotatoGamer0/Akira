@@ -37,6 +37,8 @@ export type CollectionCard = {
   character: { id: string; name: string; slug: string };
   series: { id: string; name: string; slug: string };
   assets: { normal: string; shiny: string; burn: string };
+  /** True when the viewer has this card's character on their wishlist. */
+  wished?: boolean;
 };
 
 export type CollectionSlice = {
