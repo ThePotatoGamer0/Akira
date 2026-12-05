@@ -45,6 +45,8 @@ export function App() {
   const pokeConnection = useCallback(() => auth.checkConnection({ quiet: true }), [auth.checkConnection]);
   const readOnly = !auth.apiUp && Boolean(auth.me);
   const rail = chrome === "rail";
+  // Compare collections lays two boards out side by side, so it gets the full screen.
+  const wide = location.pathname === "/collection" && new URLSearchParams(location.search).get("compare") === "1";
 
   useEffect(() => {
     if (!readOnly) return;
@@ -175,7 +177,7 @@ export function App() {
   const me = auth.me;
 
   return (
-    <WebUiShell rail={rail}>
+    <WebUiShell rail={rail} wide={wide}>
       <CooldownClock fetchApi={auth.fetchApi} />
       <div className="webui-chrome">
         <header className="webui-header">

@@ -1991,6 +1991,34 @@ html[data-mode="dark"] .composer-pop > input {
   }
 }
 
+/* ── Compare collections: full desktop width ──
+ * The compare view shows two collection pages at once, so the normal single-column
+ * width would cut each board in half. It takes the whole viewport instead, leaving
+ * only a gutter for the rail when the left-column chrome is in use.
+ */
+@media (min-width: 900px) {
+  .webui-root--wide {
+    max-width: none;
+    padding-left: 2rem;
+  }
+
+  .webui-root--rail.webui-root--wide {
+    max-width: none;
+  }
+
+  .webui-root--wide .webui-stage {
+    min-width: 0;
+  }
+
+  .webui-root--wide .collection-head .collection-count {
+    margin-right: 0.25rem;
+  }
+}
+
+.compare-board .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, calc((100% - 0.85rem) / 2)), 1fr));
+}
+
 /* ── Main content stagger ── */
 .webui-main {
   opacity: 0;
