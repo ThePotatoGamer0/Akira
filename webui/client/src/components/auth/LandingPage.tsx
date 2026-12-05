@@ -11,6 +11,8 @@ type HeroArt = {
   focus: string;
   artist: string;
   href: string;
+  /** Portrait crops that only work on thin screens. */
+  mobileOnly?: boolean;
 };
 
 const HEROES: HeroArt[] = [
@@ -61,11 +63,14 @@ const HEROES: HeroArt[] = [
     focus: "landing-media--yor",
     artist: "木子翔",
     href: "https://www.pixiv.net/en/users/652180",
+    mobileOnly: true,
   },
 ];
 
 function pickHero(): HeroArt {
-  return HEROES[Math.floor(Math.random() * HEROES.length)] ?? HEROES[0]!;
+  const wide = typeof window !== "undefined" && window.matchMedia("(min-width: 701px)").matches;
+  const pool = HEROES.filter((hero) => !(wide && hero.mobileOnly));
+  return pool[Math.floor(Math.random() * pool.length)] ?? HEROES[0]!;
 }
 
 export function LandingPage(props: { onSignIn: () => void }) {
