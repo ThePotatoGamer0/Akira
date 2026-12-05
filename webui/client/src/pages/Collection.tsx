@@ -508,6 +508,13 @@ export function CollectionPage(props: {
     setParams(next, { replace: true });
   }
 
+  useEffect(() => {
+    // While comparing, the pair of boards is wider than the window, so the page
+    // has to be allowed to scroll sideways (the body hides overflow otherwise).
+    document.documentElement.classList.toggle("compare-wide", compareParam);
+    return () => document.documentElement.classList.remove("compare-wide");
+  }, [compareParam]);
+
   if (compareParam) {
     return (
       <div className="collection-page">

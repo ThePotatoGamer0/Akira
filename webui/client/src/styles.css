@@ -1992,19 +1992,22 @@ html[data-mode="dark"] .composer-pop > input {
 }
 
 /* ── Compare collections ──
- * Two collection pages next to each other. Each board is a whole page where there
- * is room, and drops to half the window when two pages would not fit. Sizing is
- * relative to the wrapper (the shell column), never to the viewport: `50%` here is
- * half a column, while `50vw` is half the window and the two are different widths.
+ * Two collection pages side by side: each board is a whole shell column, so the
+ * pair is twice the column and centred on it. A pair that is wider than the window
+ * would otherwise be clipped by `body { overflow-x: hidden }`, so while comparing
+ * the body is allowed to scroll sideways.
  */
 @media (min-width: 900px) {
+  html.compare-wide body {
+    overflow-x: auto;
+  }
+
   .compare-body {
-    --compare-card: min(900px, calc(50% - 0.8rem));
     flex: 0 0 auto;
-    align-self: center;
-    width: calc(var(--compare-card) * 2 + 1.6rem);
+    align-self: stretch;
+    width: calc(200% + 1.6rem);
     max-width: none;
-    margin-inline: calc((100% - (var(--compare-card) * 2 + 1.6rem)) / 2);
+    margin-inline: calc(-1 * (50% + 0.8rem));
   }
 }
 
