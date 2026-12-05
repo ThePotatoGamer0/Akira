@@ -1993,17 +1993,18 @@ html[data-mode="dark"] .composer-pop > input {
 
 /* ── Compare collections ──
  * Two collection pages next to each other. Each board is a whole page where there
- * is room, and drops to half the viewport when two pages would not fit, so the
- * pair never needs sideways scrolling. The pair is centred on the window.
+ * is room, and drops to half the window when two pages would not fit. Sizing is
+ * relative to the wrapper (the shell column), never to the viewport: `50%` here is
+ * half a column, while `50vw` is half the window and the two are different widths.
  */
 @media (min-width: 900px) {
   .compare-body {
-    --compare-column: min(900px, calc(50vw - 2rem));
+    --compare-card: min(900px, calc(50% - 0.8rem));
     flex: 0 0 auto;
-    align-self: flex-start;
-    width: calc(var(--compare-column) * 2 + 1.6rem);
+    align-self: center;
+    width: calc(var(--compare-card) * 2 + 1.6rem);
     max-width: none;
-    margin-left: calc(50vw - 50% - var(--compare-column) - 0.8rem);
+    margin-inline: calc((100% - (var(--compare-card) * 2 + 1.6rem)) / 2);
   }
 }
 
