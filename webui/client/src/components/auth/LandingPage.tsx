@@ -26,6 +26,12 @@ const HEROES: HeroArt[] = [
     artist: "Kumolin33",
     href: "https://x.com/Kumolin33",
   },
+  {
+    src: "/landing/hero-aki.jpg",
+    focus: "landing-media--aki",
+    artist: "Kumolin33",
+    href: "https://x.com/Kumolin33",
+  },
 ];
 
 function pickHero(): HeroArt {

@@ -22,9 +22,5 @@ rotation and ask for a re-upload instead of shipping a blurry hero.
 | --- | --- | --- |
 | `hero-makima.jpg` | cherrymaru8 | https://x.com/cherrymaru8 |
 | `hero-reze.jpg` | Kumolin33 | https://x.com/Kumolin33 |
+| `hero-aki.jpg` | Kumolin33 | https://x.com/Kumolin33 |
 
-## Holding (not in rotation)
-
-| file | reason |
-| --- | --- |
-| `hero-aki.jpg` | Chat delivered 629×1024 only — needs full-res re-upload |
