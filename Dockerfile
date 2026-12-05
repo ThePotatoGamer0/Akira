@@ -19,7 +19,7 @@ COPY packages/core/tsconfig.json ./packages/core/tsconfig.json
 COPY packages/core/src ./packages/core/src
 COPY webui/server/src ./webui/server/src
 COPY webui/server/tsconfig.json ./webui/server/tsconfig.json
-COPY scripts/build.mjs ./scripts/build.mjs
+COPY scripts/build.mjs scripts/slim-runtime.mjs ./scripts/
 COPY input ./input
 
 # TypeScript is compiled here, once, each package beside its own source:
@@ -37,6 +37,14 @@ RUN mkdir -p webui/server/node_modules \
   && for tree in node_modules webui/server/node_modules; do \
        for pkg in tsx typescript esbuild @types; do test ! -e "$tree/$pkg" || { echo "$tree/$pkg is still installed" >&2; exit 1; }; done; \
      done
+
+# Then trim what the Prisma CLI carries but never runs here (Studio, `prisma dev`), the unused
+# databases' query compilers, and type declarations. The migrate below is the guard: if a Prisma
+# upgrade starts loading something that was removed, the build fails here, not at container start.
+RUN node scripts/slim-runtime.mjs \
+  && DATABASE_URL=file:/tmp/slim-check.db npx prisma migrate deploy \
+  && rm -f /tmp/slim-check.db* \
+  && npm cache clean --force
 
 FROM node:22-bookworm-slim
 WORKDIR /app
