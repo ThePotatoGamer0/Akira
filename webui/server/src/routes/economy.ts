@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { GameError } from "@akira/core/game/errors.js";
+import { readTimers } from "@akira/core/game/economy.js";
 import { claimMilestone, economySnapshot, giveToPool, prestigeCycle, buyShopBuff } from "@akira/core/game/live-buffs.js";
 import { authMiddleware } from "../middleware/auth.js";
 
@@ -19,6 +20,18 @@ function fail(res: { status: (code: number) => { json: (body: unknown) => void }
 
 economyRouter.get("/bits", authMiddleware, async (req, res) => {
   res.json({ bits: req.user!.bits });
+});
+
+/** Remaining cooldowns for the clock in the header. Read live; nothing is logged. */
+economyRouter.get("/cooldowns", authMiddleware, async (req, res) => {
+  const timers = await readTimers(req.user!.discordId);
+  const at = Date.now();
+  res.json({
+    serverNow: at,
+    drop: at + timers.dropMs,
+    grab: at + timers.grabMs,
+    daily: at + timers.dailyMs,
+  });
 });
 
 economyRouter.get("/status", authMiddleware, async (req, res) => {

@@ -730,6 +730,52 @@ html:is([data-theme="akira"], [data-theme="catppuccin"]) .notice-bell-host {
   opacity: 0.55;
 }
 
+.notice-count.cooldown-ready {
+  top: 0.25rem;
+  right: 0.25rem;
+  min-width: 0.6rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  padding: 0;
+  border: 2px solid var(--surface);
+}
+
+.cooldown-panel {
+  width: min(15rem, calc(100vw - 2rem));
+  overflow: visible;
+}
+
+.cooldown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cooldown-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.15rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.cooldown-row:last-child {
+  border-bottom: 0;
+}
+
+.cooldown-row time {
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.cooldown-row.ready time {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .notice-toasts {
   position: fixed;
   left: 50%;
@@ -1945,6 +1991,133 @@ html[data-mode="dark"] .composer-pop > input {
   }
 }
 
+/* ── Compare collections ──
+ * Two collection pages side by side, each in its own shell-width column. On a
+ * window too narrow for two full pages, both boards shrink by the same amount so
+ * the pair fits the screen. Sizing uses viewport units only: on this page `50%` is
+ * half a column while `50vw` is half the window, and mixing them misplaces the pair.
+ */
+@media (min-width: 900px) {
+  html.compare-wide body {
+    overflow-x: hidden;
+  }
+
+  .compare-body {
+    flex: 0 0 auto;
+    align-self: center;
+    width: calc(2 * (50vw - 2rem - 0.8rem) + 1.6rem);
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: start;
+}
+
+.compare-board {
+  min-width: 0;
+}
+
+/* A light rule down the middle, like two open pages. */
+.compare-board + .compare-board {
+  padding-left: 1.6rem;
+  border-left: 1px solid var(--border);
+}
+
+.compare-board .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, calc((100% - 0.85rem) / 2)), 1fr));
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.compare-bar button {
+  margin: 0;
+}
+
+.compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.compare-link svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.compare-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.compare-board__head .menu-select {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.compare-board__count {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare-board__tools {
+  margin-top: 0.6rem;
+}
+
+.compare-board__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.compare-board__pager button {
+  margin: 0;
+}
+
+.compare-want[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 899.98px) {
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compare-board + .compare-board {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  /* Compare needs two columns; below the breakpoint there is nothing to show
+     side by side, so the way in from the collection toolbar is hidden too. */
+  .collection-tools .collection-compare-entry {
+    display: none;
+  }
+}
+
 /* ── Main content stagger ── */
 .webui-main {
   opacity: 0;
@@ -2970,6 +3143,7 @@ input::placeholder {
   flex: none;
   margin: 0;
 }
+
 
 .panel .settings-hint {
   margin: 0 0 0.9rem;
@@ -4800,3 +4974,278 @@ html[data-mode="dark"] a.catalog-desk__row.is-you:focus-visible {
   }
 }
 
+
+/* ── Logged-out landing (classic Akira) ── */
+html.landing-lock,
+html.landing-lock body {
+  height: 100%;
+  overflow: hidden;
+}
+
+.landing {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-end;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  color: #f4efff;
+  background: #0f0c14;
+}
+
+.landing-media,
+.landing-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.landing-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  transform-origin: center 40%;
+}
+
+.landing-media--makima img {
+  object-position: center center;
+}
+
+.landing-media--reze img {
+  object-position: 35% center;
+}
+
+.landing-media--aki img {
+  object-position: center 20%;
+}
+
+.landing-media--talia img {
+  object-position: center 22%;
+}
+
+.landing-media--frieren img {
+  object-position: center 18%;
+}
+
+.landing-media--lucy img {
+  object-position: center 15%;
+}
+
+.landing-media--sungjinwoo img {
+  object-position: center 18%;
+}
+
+.landing-media--yor img {
+  object-position: center 20%;
+}
+
+.landing-scrim {
+  background:
+    linear-gradient(90deg, rgba(15, 12, 20, 0.92) 0%, rgba(15, 12, 20, 0.72) 42%, rgba(15, 12, 20, 0.28) 68%, rgba(15, 12, 20, 0.45) 100%),
+    linear-gradient(180deg, rgba(15, 12, 20, 0.35) 0%, rgba(15, 12, 20, 0.15) 40%, rgba(15, 12, 20, 0.88) 100%),
+    radial-gradient(ellipse at 20% 80%, rgba(124, 77, 255, 0.28), transparent 55%),
+    radial-gradient(ellipse at 80% 20%, rgba(224, 64, 251, 0.18), transparent 45%);
+}
+
+.landing-copy {
+  width: min(34rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.landing-kana {
+  margin: 0;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.35em;
+  color: rgba(244, 239, 255, 0.72);
+}
+
+.landing-brand {
+  margin: 0;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  font-weight: 900;
+  font-size: clamp(3.6rem, 14vw, 6.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+}
+
+.landing-rule {
+  width: 4.5rem;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c4b5fd, #e879f5, transparent);
+}
+
+.landing-lead {
+  margin: 0;
+  max-width: 28rem;
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+  font-weight: 400;
+  line-height: 1.55;
+  color: rgba(244, 239, 255, 0.84);
+}
+
+.landing-beats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 255, 0.62);
+}
+
+.landing-beats span[aria-hidden="true"] {
+  color: rgba(232, 121, 245, 0.7);
+  font-weight: 500;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  margin-top: 0.55rem;
+}
+
+.landing-cta {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1.45rem;
+  font: inherit;
+  font-weight: 600;
+  color: #140f1d;
+  background: linear-gradient(135deg, #c4b5fd, #e879f5, #ff7eb3);
+  background-size: 200% 200%;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(124, 77, 255, 0.28);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.landing-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.landing-cta:focus-visible {
+  outline: 2px solid #e879f5;
+  outline-offset: 3px;
+}
+
+.landing-link {
+  color: rgba(244, 239, 255, 0.88);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(244, 239, 255, 0.35);
+  padding-bottom: 0.1rem;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.landing-link:hover {
+  color: #fff;
+  border-bottom-color: #e879f5;
+  text-decoration: none;
+}
+
+.landing-credit {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(244, 239, 255, 0.55);
+  text-shadow: 0 1px 8px rgba(15, 12, 20, 0.55);
+}
+
+.landing-credit a {
+  color: rgba(244, 239, 255, 0.82);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(244, 239, 255, 0.28);
+}
+
+.landing-credit a:hover {
+  color: #fff;
+  border-bottom-color: #e879f5;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .landing {
+    align-items: center;
+    padding-left: clamp(2rem, 8vw, 6rem);
+  }
+
+  .landing-media--makima img {
+    object-position: 62% center;
+  }
+
+  .landing-media--reze img {
+    object-position: 28% center;
+  }
+
+  .landing-media--aki img {
+    object-position: center 18%;
+  }
+
+  .landing-media--talia img {
+    object-position: 55% 20%;
+  }
+
+  .landing-media--sungjinwoo img {
+    object-position: 58% 15%;
+  }
+
+  .landing-media--yor img {
+    object-position: 48% 18%;
+  }
+}
+
+@media (max-width: 700px) {
+  .landing-media--makima img {
+    object-position: center 35%;
+  }
+
+  .landing-media--reze img {
+    object-position: 42% 28%;
+  }
+
+  .landing-media--aki img {
+    object-position: center 12%;
+  }
+
+  .landing-media--talia img,
+  .landing-media--frieren img,
+  .landing-media--lucy img,
+  .landing-media--sungjinwoo img,
+  .landing-media--yor img {
+    object-position: center 18%;
+  }
+
+  .landing-credit {
+    top: max(0.85rem, env(safe-area-inset-top));
+    bottom: auto;
+    left: max(1.25rem, env(safe-area-inset-left));
+    right: auto;
+  }
+
+  .landing-scrim {
+    background:
+      linear-gradient(180deg, rgba(15, 12, 20, 0.2) 0%, rgba(15, 12, 20, 0.45) 42%, rgba(15, 12, 20, 0.94) 100%),
+      radial-gradient(ellipse at 50% 30%, rgba(124, 77, 255, 0.18), transparent 55%);
+  }
+}

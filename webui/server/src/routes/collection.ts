@@ -526,7 +526,15 @@ collectionRouter.get("/:userId", async (req, res) => {
   const q = queryParam(req.query["q"]).trim().slice(0, 80);
   const order = collectionOrder(queryParam(req.query["order"]));
   const prefilter = collectionPrefilter(q);
-  const where: Prisma.CardWhereInput = prefilter ? { ownerId: userId, ...prefilter } : { ownerId: userId };
+  // "wants" narrows the shown collection to characters the viewer is watching.
+  const want = queryParam(req.query["want"]) === "1";
+  const wantedCharacters = want
+    ? new Set((await prisma.wishlist.findMany({ where: { userId: req.user!.id }, select: { characterId: true } })).map((row) => row.characterId))
+    : null;
+  const wantWhere: Prisma.CardWhereInput = want
+    ? { variant: { characterId: { in: [...(wantedCharacters ?? [])] } } }
+    : {};
+  const where: Prisma.CardWhereInput = { ownerId: userId, ...wantWhere, ...prefilter };
   const titleStyle = seriesTitleStyle(req.user!.seriesTitle);
 
   const [owned, total, ranked, serverFrame, personalFrame, tags] = await Promise.all([
@@ -542,7 +550,7 @@ collectionRouter.get("/:userId", async (req, res) => {
   const rankedIds = new Set(ranked.map((card) => card.id));
   const extra = q && ranked.length < owned
     ? await prisma.card.findMany({
-        where: { ownerId: userId, id: { notIn: [...rankedIds] } },
+        where: { ownerId: userId, id: { notIn: [...rankedIds] }, ...wantWhere },
         select: RANKED_SELECT,
       })
     : [];
@@ -574,6 +582,10 @@ collectionRouter.get("/:userId", async (req, res) => {
     owned,
     limit,
     offset,
-    cards: cards.map((card) => presentCollectionCard(card, serverFrame, personalFrame, tagEmoji, titleStyle)),
+    cards: cards.map((card) => {
+      const presented = presentCollectionCard(card, serverFrame, personalFrame, tagEmoji, titleStyle);
+      const wished = wantedCharacters !== null && wantedCharacters.has(presented.character.id);
+      return { ...presented, wished };
+    }),
   });
 });

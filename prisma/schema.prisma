@@ -119,7 +119,6 @@ model User {
   inventory           Inventory[]
   cooldowns           Cooldown[]
   reminders           Reminder[]
-  notices             Notice[]
   claimedSlots        DropSlot[]
   drops               Drop[]
   transfersSent       TransferOffer[] @relation("TransferFrom")
@@ -301,17 +300,6 @@ model Reminder {
 }
 
 /** A cooldown ping the WebUI can show. The Discord DM uses the same Reminder row. */
-model Notice {
-  id        String       @id @default(cuid())
-  userId    String
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      CooldownType
-  body      String
-  createdAt DateTime     @default(now())
-  readAt    DateTime?
-
-  @@index([userId, createdAt])
-}
 
 model TransferOffer {
   id            String   @id

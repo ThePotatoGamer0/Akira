@@ -60,6 +60,7 @@ export const drop: AkiraCommand = {
               slots: prepared.slots,
               strip: shelved.strip,
               animated: shelved.animated,
+              dropperWishlistNames: prepared.dropperWishlistNames,
             })
           : await renderDropMessage(prepared);
       await interaction.editReply(payload);

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CardOverlay } from "../components/collection/CardOverlay.js";
 import { CollectionGrid } from "../components/collection/CollectionGrid.js";
+import { CompareBoard } from "../components/collection/CompareBoard.js";
 import { TagMenu } from "../components/collection/TagMenu.js";
 import { NappingNotice } from "../components/NappingNotice.js";
 import { MenuSelect } from "../components/MenuSelect.js";
 import { COLLECTION_ORDERS, collectionOrder, type CollectionOrder } from "../lib/collectionView.js";
+import type { CompareState } from "../lib/compareCollections.js";
 import { studioFrames } from "../lib/frames.js";
 import type { CollectionCard, CollectionSlice, CollectionStudio, Me } from "../types/index.js";
 
@@ -19,9 +21,17 @@ function possessive(name: string): string {
   return `${name}'s`;
 }
 
-function slicePath(userId: string, offset: number, limit: number, q: string, order: CollectionOrder): string {
+function slicePath(
+  userId: string,
+  offset: number,
+  limit: number,
+  q: string,
+  order: CollectionOrder,
+  want = false,
+): string {
   const params = new URLSearchParams({ offset: String(offset), limit: String(limit), order });
   if (q) params.set("q", q);
+  if (want) params.set("want", "1");
   return `/collection/${userId}?${params.toString()}`;
 }
 
@@ -63,7 +73,12 @@ export function CollectionPage(props: {
   const [viewedId, setViewedId] = useState(playerParam || props.me.id);
   const [players, setPlayers] = useState<CollectionPlayer[]>([]);
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState({ q: "", page: 0, order: collectionOrder(props.me.collectionOrder) });
+  const [search, setSearch] = useState<{ q: string; page: number; order: CollectionOrder; want: boolean }>({
+    q: "",
+    page: 0,
+    order: collectionOrder(props.me.collectionOrder),
+    want: false,
+  });
   const [total, setTotal] = useState(0);
   const [owned, setOwned] = useState(0);
   const [counted, setCounted] = useState(false);
@@ -75,7 +90,7 @@ export function CollectionPage(props: {
   const headRef = useRef<HTMLDivElement>(null);
   const skipScroll = useRef(true);
   const continuous = props.me.continuousScroll === true;
-  const live = useRef({ page: 0, q: "", order: collectionOrder(props.me.collectionOrder), count: 0, total: 0, loading: true, continuous });
+  const live = useRef({ page: 0, q: "", order: collectionOrder(props.me.collectionOrder), want: false, count: 0, total: 0, loading: true, continuous });
 
   const loadStudio = useCallback(async () => {
     const res = await props.fetchApi(`/collection/${props.me.id}/studio`);
@@ -85,8 +100,10 @@ export function CollectionPage(props: {
   }, [props.fetchApi, props.me.id]);
 
   const readSlice = useCallback(
-    async (offset: number, limit: number, q: string, order: CollectionOrder): Promise<CollectionSlice | null> => {
-      const res = await props.fetchApi(slicePath(viewedId, offset, limit, q, order));
+    async (offset: number, limit: number, q: string, order: CollectionOrder, want = false): Promise<CollectionSlice | null> => {
+      // "Wished" narrows someone else's binder to the characters you are watching,
+      // so a trade offer can come straight out of someone else's collection.
+      const res = await props.fetchApi(slicePath(viewedId, offset, limit, q, order, want));
       if (!res.ok) return null;
       return (await res.json()) as CollectionSlice;
     },
@@ -150,7 +167,7 @@ export function CollectionPage(props: {
     setError(null);
     setCards([]);
     void (async () => {
-      const json = await readSlice(search.page * PAGE_SIZE, BATCH, search.q, search.order);
+      const json = await readSlice(search.page * PAGE_SIZE, BATCH, search.q, search.order, search.want);
       if (cancelled || ticket !== epoch.current) return;
       if (!json) {
         setError("Akira couldn't load that page.");
@@ -173,7 +190,7 @@ export function CollectionPage(props: {
     return () => {
       cancelled = true;
     };
-  }, [readSlice, search.page, search.q, search.order]);
+  }, [readSlice, search.page, search.q, search.order, search.want]);
 
   useEffect(() => {
     if (skipScroll.current) {
@@ -181,9 +198,9 @@ export function CollectionPage(props: {
       return;
     }
     headRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [search.page, search.q, search.order]);
+  }, [search.page, search.q, search.order, search.want]);
 
-  live.current = { page: search.page, q: search.q, order: search.order, count: cards.length, total, loading, continuous };
+  live.current = { page: search.page, q: search.q, order: search.order, want: search.want, count: cards.length, total, loading, continuous };
 
   useEffect(() => {
     if (!props.liveRev || live.current.loading || busy.current) return;
@@ -192,7 +209,7 @@ export function CollectionPage(props: {
       const snap = live.current;
       const start = snap.continuous ? 0 : snap.page * PAGE_SIZE;
       const take = Math.max(snap.count, BATCH);
-      const json = await readSlice(start, take, snap.q, snap.order);
+      const json = await readSlice(start, take, snap.q, snap.order, snap.want);
       if (cancelled || !json) return;
       setCards(json.cards);
       setTotal(json.total);
@@ -214,7 +231,7 @@ export function CollectionPage(props: {
     const ticket = epoch.current;
     busy.current = true;
     setLoading(true);
-    const json = await readSlice(start + snap.count, Math.min(BATCH, room), snap.q, snap.order);
+    const json = await readSlice(start + snap.count, Math.min(BATCH, room), snap.q, snap.order, snap.want);
     if (ticket !== epoch.current) return;
     if (!json) {
       setError("Akira couldn't load more cards.");
@@ -272,7 +289,7 @@ export function CollectionPage(props: {
   async function refreshTags() {
     await loadStudio();
     const ticket = epoch.current;
-    const json = await readSlice(search.page * PAGE_SIZE, Math.max(cards.length, BATCH), search.q, search.order);
+    const json = await readSlice(search.page * PAGE_SIZE, Math.max(cards.length, BATCH), search.q, search.order, search.want);
     if (!json || ticket !== epoch.current) return;
     setCards(json.cards);
     setTotal(json.total);
@@ -474,10 +491,63 @@ export function CollectionPage(props: {
     setSearch((current) => ({ ...current, page }));
   }
 
-  const countLabel = search.q
-    ? `${total} of ${owned} ${owned === 1 ? "card" : "cards"}`
-    : `${owned} ${owned === 1 ? "card" : "cards"}`;
+  const countLabel = search.want
+    ? `${total} wished`
+    : search.q
+      ? `${total} of ${owned} ${owned === 1 ? "card" : "cards"}`
+      : `${owned} ${owned === 1 ? "card" : "cards"}`;
   const napping = Boolean(error && cards.length === 0 && !loading);
+
+  const playerOptions = players.some((player) => player.id === props.me.id)
+    ? players
+    : [{ id: props.me.id, name: props.me.displayName }, ...players];
+  const compareParam = params.get("compare") === "1";
+  const [compareState, setCompareState] = useState<CompareState>(() => {
+    const other = playerOptions.find((player) => player.id !== props.me.id)?.id ?? props.me.id;
+    return {
+      left: { userId: props.me.id, q: "", order: collectionOrder(props.me.collectionOrder), want: false },
+      right: { userId: other, q: "", order: collectionOrder(props.me.collectionOrder), want: false },
+      linked: true,
+    };
+  });
+
+  function enterCompare() {
+    const next = new URLSearchParams(params);
+    next.set("compare", "1");
+    next.delete("player");
+    next.delete("card");
+    setParams(next);
+  }
+
+  function leaveCompare() {
+    const next = new URLSearchParams(params);
+    next.delete("compare");
+    setParams(next, { replace: true });
+  }
+
+  useEffect(() => {
+    // While comparing, the pair of boards is wider than the window, so the page
+    // has to be allowed to scroll sideways (the body hides overflow otherwise).
+    document.documentElement.classList.toggle("compare-wide", compareParam);
+    return () => document.documentElement.classList.remove("compare-wide");
+  }, [compareParam]);
+
+  if (compareParam) {
+    return (
+      <div className="collection-page">
+        <CompareBoard
+          state={compareState}
+          players={playerOptions}
+          me={props.me}
+          studio={studio}
+          fetchApi={props.fetchApi}
+          liveRev={props.liveRev}
+          onChange={setCompareState}
+          onExit={leaveCompare}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="collection-page">
@@ -488,10 +558,7 @@ export function CollectionPage(props: {
             label="Choose whose collection"
             value={viewedId}
             display={viewingSelf ? "Your" : possessive(viewedName)}
-            options={(players.some((player) => player.id === props.me.id)
-              ? players
-              : [{ id: props.me.id, name: props.me.displayName }, ...players]
-            ).map((player) => ({
+            options={playerOptions.map((player) => ({
               value: player.id,
               label: player.id === props.me.id ? "Your collection" : `${possessive(player.name)} collection`,
             }))}
@@ -536,6 +603,24 @@ export function CollectionPage(props: {
             setSearch((current) => (current.order === next ? current : { ...current, order: next, page: 0 }));
           }}
         />
+        <button type="button" className="secondary collection-tags collection-compare-entry" onClick={enterCompare}>
+          Compare
+        </button>
+        {viewingSelf ? null : (
+          <button
+            type="button"
+            className={
+              search.want ? "collection-tags compare-want" : "secondary collection-tags compare-want"
+            }
+            aria-pressed={search.want}
+            title="Only cards you are watching"
+            onClick={() =>
+              setSearch((current) => ({ ...current, want: !current.want, page: 0 }))
+            }
+          >
+            Wished
+          </button>
+        )}
         {viewingSelf ? (
           <button type="button" className="secondary collection-tags" onClick={() => setTagsOpen(true)}>
             Tags
@@ -571,9 +656,11 @@ export function CollectionPage(props: {
             ? viewingSelf
               ? "Akira is looking through your cards…"
               : "Akira is looking through their cards…"
-            : search.q
-              ? "No cards match."
-              : "No cards yet."}
+            : search.want
+              ? "None of your watched characters are in this binder."
+              : search.q
+                ? "No cards match."
+                : "No cards yet."}
         </p>
       ) : (
         <CollectionGrid

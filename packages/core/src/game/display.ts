@@ -45,9 +45,17 @@ export function cooldownLine(name: string, ms: number): string {
   return `**${name}** is available in \`${formatDuration(ms)}\``;
 }
 
-export function dropAnnouncement(dropperDiscordId: string, cardCount = 3): string {
+export function dropAnnouncement(
+  dropperDiscordId: string,
+  cardCount = 3,
+  wishlistNames: string[] = [],
+): string {
   const noun = cardCount === 1 ? "1 card" : `${cardCount} cards`;
-  return `<@${dropperDiscordId}> is dropping ${noun}!`;
+  const base = `<@${dropperDiscordId}> is dropping ${noun}!`;
+  if (wishlistNames.length === 0) return base;
+  const listed = wishlistNames.map((name) => `**${name}**`).join(", ");
+  const verb = wishlistNames.length === 1 ? "is" : "are";
+  return `${base} ${listed} ${verb} on <@${dropperDiscordId}>'s wishlist!`;
 }
 
 export function wishlistDropDm(names: string[], jumpUrl: string): string {

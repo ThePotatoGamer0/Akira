@@ -3,6 +3,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { useAuth } from "./hooks/useAuth.js";
 import { ApiDownScreen } from "./components/auth/ApiDownScreen.js";
 import { ReadOnlyBanner } from "./components/ReadOnlyBanner.js";
+import { LandingPage } from "./components/auth/LandingPage.js";
 import { LoginScreen } from "./components/auth/LoginScreen.js";
 import { VerifyScreen } from "./components/auth/VerifyScreen.js";
 import { SetPasswordScreen } from "./components/auth/SetPasswordScreen.js";
@@ -13,13 +14,13 @@ import { CollectionPage } from "./pages/Collection.js";
 import { EconomyPage } from "./pages/Economy.js";
 import { StatsPage } from "./pages/Stats.js";
 import { AdminPage } from "./pages/Admin.js";
-import { NoticeBell } from "./components/NoticeBell.js";
+import { CooldownClock } from "./components/CooldownClock.js";
 import { SettingsPage } from "./pages/Settings.js";
 import { ChannelPage } from "./pages/Channel.js";
 import { chromeLayout, type ChromeLayout } from "./lib/chromeLayout.js";
 import "./styles.css";
 
-type AuthView = "login" | "verify" | "setpass";
+type AuthView = "landing" | "login" | "verify" | "setpass";
 
 function CompactActivity(props: { name?: string; loading: boolean; error: string | null }) {
   let line = "Signed in";
@@ -37,7 +38,7 @@ function CompactActivity(props: { name?: string; loading: boolean; error: string
 export function App() {
   const auth = useAuth();
   const location = useLocation();
-  const [authView, setAuthView] = useState<AuthView>("login");
+  const [authView, setAuthView] = useState<AuthView>("landing");
   const [authUsername, setAuthUsername] = useState("");
   const [chrome, setChrome] = useState<ChromeLayout>(chromeLayout);
   const compact = auth.activityLayout === "pip" || auth.activityLayout === "grid";
@@ -97,16 +98,26 @@ export function App() {
     );
   }
 
-  if (!auth.isDiscordActivity && !auth.me && !auth.apiUp) {
-    return (
-      <WebUiShell roomy>
-        <ApiDownScreen onRetry={pokeConnection} />
-      </WebUiShell>
-    );
-  }
-
   if (!auth.isDiscordActivity && !auth.me) {
     const fetchBrowser = auth.fetchApi;
+
+    // Marketing landing does not need the API. Login / verify still do.
+    if (authView === "landing") {
+      return <LandingPage onSignIn={() => setAuthView("login")} />;
+    }
+
+    if (!auth.apiUp) {
+      return (
+        <WebUiShell roomy>
+          <div className="webui-auth-stack">
+            <ApiDownScreen onRetry={pokeConnection} />
+            <button type="button" className="secondary" onClick={() => setAuthView("landing")}>
+              Back
+            </button>
+          </div>
+        </WebUiShell>
+      );
+    }
 
     if (authView === "verify") {
       return (
@@ -137,13 +148,18 @@ export function App() {
     }
     return (
       <WebUiShell roomy>
-        <LoginScreen
-          username={authUsername}
-          onUsernameChange={setAuthUsername}
-          fetchApi={fetchBrowser}
-          onLoggedIn={() => void auth.refreshMe()}
-          onNeedVerify={() => setAuthView("verify")}
-        />
+        <div className="webui-auth-stack">
+          <LoginScreen
+            username={authUsername}
+            onUsernameChange={setAuthUsername}
+            fetchApi={fetchBrowser}
+            onLoggedIn={() => void auth.refreshMe()}
+            onNeedVerify={() => setAuthView("verify")}
+          />
+          <button type="button" className="secondary" onClick={() => setAuthView("landing")}>
+            Back
+          </button>
+        </div>
       </WebUiShell>
     );
   }
@@ -160,7 +176,7 @@ export function App() {
 
   return (
     <WebUiShell rail={rail}>
-      <NoticeBell fetchApi={auth.fetchApi} />
+      <CooldownClock fetchApi={auth.fetchApi} />
       <div className="webui-chrome">
         <header className="webui-header">
           <div>

@@ -1,6 +1,6 @@
 {
   "name": "@akira/core",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "description": "Game logic, card renderer and database client shared by the bot and the WebUI API.",
