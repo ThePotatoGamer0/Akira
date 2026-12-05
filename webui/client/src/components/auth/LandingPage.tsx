@@ -41,14 +41,14 @@ const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-frieren.jpg",
     focus: "landing-media--frieren",
-    artist: "霸蜜",
-    href: "https://www.pixiv.net/en/users/68709363",
+    artist: "Hamitsu_SanDayo",
+    href: "https://x.com/Hamitsu_SanDayo",
   },
   {
     src: "/landing/hero-lucy.jpg",
     focus: "landing-media--lucy",
-    artist: "NR",
-    href: "https://www.pixiv.net/en/users/755764",
+    artist: "NR_doujin",
+    href: "https://x.com/NR_doujin",
   },
   {
     src: "/landing/hero-sungjinwoo.jpg",
