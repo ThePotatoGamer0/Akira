@@ -3,6 +3,7 @@ import gsap from "gsap";
 
 const DOCS_URL = "https://docs.akira.potatogamer.uk";
 const GITHUB_URL = "https://github.com/thepotatogamer0/Akira";
+const DISCORD_URL = "https://discord.gg/H7BcjqtYgs";
 
 export function LandingPage(props: { onSignIn: () => void }) {
   const root = useRef<HTMLElement>(null);
@@ -15,14 +16,19 @@ export function LandingPage(props: { onSignIn: () => void }) {
     document.documentElement.classList.add("landing-lock");
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(".landing-media img", { scale: 1.08 }, { scale: 1, duration: 2.4, ease: "power2.out" });
-      gsap.from(".landing-kana, .landing-brand, .landing-lead, .landing-actions", {
+      gsap.fromTo(".landing-media img", { scale: 1.1 }, { scale: 1, duration: 2.8, ease: "power2.out" });
+      gsap.fromTo(
+        ".landing-glow",
+        { opacity: 0.35, scale: 0.92 },
+        { opacity: 1, scale: 1, duration: 2.2, ease: "power2.out" },
+      );
+      gsap.from(".landing-kana, .landing-brand, .landing-rule, .landing-lead, .landing-beats, .landing-actions", {
         y: 28,
         opacity: 0,
         duration: 0.85,
-        stagger: 0.12,
+        stagger: 0.1,
         ease: "power3.out",
-        delay: 0.15,
+        delay: 0.12,
       });
     }, root);
 
@@ -42,12 +48,23 @@ export function LandingPage(props: { onSignIn: () => void }) {
         <img src="/landing/hero.jpg" alt="" />
       </div>
       <div className="landing-scrim" aria-hidden="true" />
+      <div className="landing-glow" aria-hidden="true" />
       <div className="landing-copy">
         <p className="landing-kana">ア キ ラ</p>
         <h1 className="landing-brand">
           <span className="gradient-text">Akira</span>
         </h1>
+        <div className="landing-rule" aria-hidden="true" />
         <p className="landing-lead">Collect anime cards with friends on Discord. Drop, grab, trade, and keep score on the WebUI.</p>
+        <p className="landing-beats">
+          <span>Drop</span>
+          <span aria-hidden="true">·</span>
+          <span>Grab</span>
+          <span aria-hidden="true">·</span>
+          <span>Trade</span>
+          <span aria-hidden="true">·</span>
+          <span>Prestige</span>
+        </p>
         <div className="landing-actions">
           <button type="button" className="landing-cta" onClick={props.onSignIn}>
             Sign in
@@ -57,6 +74,9 @@ export function LandingPage(props: { onSignIn: () => void }) {
           </a>
           <a className="landing-link" href={GITHUB_URL} target="_blank" rel="noreferrer">
             GitHub
+          </a>
+          <a className="landing-link" href={DISCORD_URL} target="_blank" rel="noreferrer">
+            Discord
           </a>
         </div>
       </div>
