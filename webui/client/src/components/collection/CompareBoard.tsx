@@ -214,27 +214,29 @@ export function CompareBoard(props: {
           {props.state.linked ? "Linked" : "Unlinked"}
         </button>
       </div>
-      <div className="compare-grid">
-        <ComparePane
-          side="left"
-          state={props.state.left}
-          players={props.players}
-          me={props.me}
-          studio={props.studio}
-          fetchApi={props.fetchApi}
-          liveRev={props.liveRev}
-          onChange={(patch) => props.onChange(editCompare(props.state, "left", patch))}
-        />
-        <ComparePane
-          side="right"
-          state={props.state.right}
-          players={props.players}
-          me={props.me}
-          studio={props.studio}
-          fetchApi={props.fetchApi}
-          liveRev={props.liveRev}
-          onChange={(patch) => props.onChange(editCompare(props.state, "right", patch))}
-        />
+      <div className="compare-body">
+        <div className="compare-grid">
+          <ComparePane
+            side="left"
+            state={props.state.left}
+            players={props.players}
+            me={props.me}
+            studio={props.studio}
+            fetchApi={props.fetchApi}
+            liveRev={props.liveRev}
+            onChange={(patch) => props.onChange(editCompare(props.state, "left", patch))}
+          />
+          <ComparePane
+            side="right"
+            state={props.state.right}
+            players={props.players}
+            me={props.me}
+            studio={props.studio}
+            fetchApi={props.fetchApi}
+            liveRev={props.liveRev}
+            onChange={(patch) => props.onChange(editCompare(props.state, "right", patch))}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1991,32 +1991,119 @@ html[data-mode="dark"] .composer-pop > input {
   }
 }
 
-/* ── Compare collections: full desktop width ──
- * The compare view shows two collection pages at once, so the normal single-column
- * width would cut each board in half. It takes the whole viewport instead, leaving
- * only a gutter for the rail when the left-column chrome is in use.
+/* ── Compare collections ──
+ * The chrome keeps its reading width. Only the two boards break out of it and
+ * run edge to edge, so they sit side by side across the whole desktop.
  */
 @media (min-width: 900px) {
-  .webui-root--wide {
-    max-width: none;
-    padding-left: 2rem;
+  .compare-body {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding: 0 1.25rem;
+    box-sizing: border-box;
   }
+}
 
-  .webui-root--rail.webui-root--wide {
-    max-width: none;
-  }
+.compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: start;
+}
 
-  .webui-root--wide .webui-stage {
-    min-width: 0;
-  }
+.compare-board {
+  min-width: 0;
+}
 
-  .webui-root--wide .collection-head .collection-count {
-    margin-right: 0.25rem;
-  }
+/* A light rule down the middle, like two open pages. */
+.compare-board + .compare-board {
+  padding-left: 1.6rem;
+  border-left: 1px solid var(--border);
 }
 
 .compare-board .card-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(150px, calc((100% - 0.85rem) / 2)), 1fr));
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.compare-bar button {
+  margin: 0;
+}
+
+.compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.compare-link svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.compare-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.compare-board__head .menu-select {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.compare-board__count {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare-board__tools {
+  margin-top: 0.6rem;
+}
+
+.compare-board__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.compare-board__pager button {
+  margin: 0;
+}
+
+.compare-want[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compare-board + .compare-board {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 
 /* ── Main content stagger ── */
@@ -3045,107 +3132,6 @@ input::placeholder {
   margin: 0;
 }
 
-/* Compare: two collections side by side, with a link between their search and sort. */
-.compare {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.compare-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.compare-bar button {
-  margin: 0;
-}
-
-.compare-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.compare-link svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.compare-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.6rem;
-  align-items: start;
-}
-
-.compare-board + .compare-board {
-  padding-left: 1.6rem;
-  border-left: 1px solid var(--border);
-}
-
-.compare-board {
-  min-width: 0;
-}
-
-.compare-board__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.compare-board__head .menu-select {
-  font-size: 1.05rem;
-  font-weight: 800;
-}
-
-.compare-board__count {
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.compare-board__tools {
-  margin-top: 0.6rem;
-}
-
-.compare-board .card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(128px, calc((100% - 0.85rem) / 2)), 1fr));
-  gap: 0.85rem 0.6rem;
-}
-
-.compare-board__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  margin-top: 0.9rem;
-}
-
-.compare-board__pager button {
-  margin: 0;
-}
-
-.compare-want[aria-pressed="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-@media (max-width: 900px) {
-  .compare-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .compare-board + .compare-board {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
 
 .panel .settings-hint {
   margin: 0 0 0.9rem;
