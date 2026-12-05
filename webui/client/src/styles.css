@@ -2101,7 +2101,7 @@ html[data-mode="dark"] .composer-pop > input {
   color: var(--accent);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 899.98px) {
   .compare-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2109,6 +2109,12 @@ html[data-mode="dark"] .composer-pop > input {
   .compare-board + .compare-board {
     padding-left: 0;
     border-left: 0;
+  }
+
+  /* Compare needs two columns; below the breakpoint there is nothing to show
+     side by side, so the way in from the collection toolbar is hidden too. */
+  .collection-tools .collection-compare-entry {
+    display: none;
   }
 }
 

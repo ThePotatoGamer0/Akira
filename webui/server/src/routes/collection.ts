@@ -526,7 +526,7 @@ collectionRouter.get("/:userId", async (req, res) => {
   const q = queryParam(req.query["q"]).trim().slice(0, 80);
   const order = collectionOrder(queryParam(req.query["order"]));
   const prefilter = collectionPrefilter(q);
-  // "wants" narrows the owner's cards to characters the viewer is watching.
+  // "wants" narrows the shown collection to characters the viewer is watching.
   const want = queryParam(req.query["want"]) === "1";
   const wantedCharacters = want
     ? new Set((await prisma.wishlist.findMany({ where: { userId: req.user!.id }, select: { characterId: true } })).map((row) => row.characterId))
