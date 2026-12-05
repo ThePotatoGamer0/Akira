@@ -14,7 +14,7 @@ import { CollectionPage } from "./pages/Collection.js";
 import { EconomyPage } from "./pages/Economy.js";
 import { StatsPage } from "./pages/Stats.js";
 import { AdminPage } from "./pages/Admin.js";
-import { NoticeBell } from "./components/NoticeBell.js";
+import { CooldownClock } from "./components/CooldownClock.js";
 import { SettingsPage } from "./pages/Settings.js";
 import { ChannelPage } from "./pages/Channel.js";
 import { chromeLayout, type ChromeLayout } from "./lib/chromeLayout.js";
@@ -176,7 +176,7 @@ export function App() {
 
   return (
     <WebUiShell rail={rail}>
-      <NoticeBell fetchApi={auth.fetchApi} />
+      <CooldownClock fetchApi={auth.fetchApi} />
       <div className="webui-chrome">
         <header className="webui-header">
           <div>
