@@ -2,10 +2,12 @@ export type HeroArt = {
   src: string;
   /** How the settings list names the piece. */
   label: string;
-  /** Crops for the landing's full-bleed plate, one per breakpoint. */
-  focus: string;
-  /** The same plate cropped as a band above the dashboard. */
-  band: string;
+  /**
+   * The crop point for this piece, at every breakpoint. One class covers the
+   * landing plate and the home plate alike: they are both full-bleed cover
+   * images, so the same focal point is right in both places.
+   */
+  crop: string;
   artist: string;
   href: string;
   /** Portrait crops that only work on thin screens. */
@@ -33,8 +35,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-makima.jpg",
     label: "Makima",
-    focus: "hero-media--makima",
-    band: "hero-band--makima",
+    crop: "hero-crop--makima",
     artist: "cherrymaru8",
     href: "https://x.com/cherrymaru8",
     glow: 0.7,
@@ -42,8 +43,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-reze.jpg",
     label: "Reze",
-    focus: "hero-media--reze",
-    band: "hero-band--reze",
+    crop: "hero-crop--reze",
     artist: "Kumolin33",
     href: "https://x.com/Kumolin33",
     glow: 0.25,
@@ -51,8 +51,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-aki.jpg",
     label: "Aki",
-    focus: "hero-media--aki",
-    band: "hero-band--aki",
+    crop: "hero-crop--aki",
     artist: "Kumolin33",
     href: "https://x.com/Kumolin33",
     glow: 0.3,
@@ -60,8 +59,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-talia.jpg",
     label: "Talia",
-    focus: "hero-media--talia",
-    band: "hero-band--talia",
+    crop: "hero-crop--talia",
     artist: "Kumolin33",
     href: "https://x.com/Kumolin33",
     glow: 0.6,
@@ -69,8 +67,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-frieren.jpg",
     label: "Frieren",
-    focus: "hero-media--frieren",
-    band: "hero-band--frieren",
+    crop: "hero-crop--frieren",
     artist: "Hamitsu_SanDayo",
     href: "https://x.com/Hamitsu_SanDayo",
     glow: 0.9,
@@ -78,8 +75,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-lucy.jpg",
     label: "Lucy",
-    focus: "hero-media--lucy",
-    band: "hero-band--lucy",
+    crop: "hero-crop--lucy",
     artist: "NR_doujin",
     href: "https://x.com/NR_doujin",
     glow: 0.35,
@@ -87,8 +83,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-sungjinwoo.jpg",
     label: "Sung Jin-Woo",
-    focus: "hero-media--sungjinwoo",
-    band: "hero-band--sungjinwoo",
+    crop: "hero-crop--sungjinwoo",
     artist: "Crain1Art",
     href: "https://x.com/Crain1Art",
     glow: 0.0,
@@ -96,8 +91,7 @@ export const HEROES: HeroArt[] = [
   {
     src: "/landing/hero-yor.jpg",
     label: "Yor",
-    focus: "hero-media--yor",
-    band: "hero-band--yor",
+    crop: "hero-crop--yor",
     artist: "syokolee",
     href: "https://x.com/syokolee",
     mobileOnly: true,

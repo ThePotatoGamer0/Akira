@@ -91,8 +91,8 @@ export function Home(props: { me: Me; showChannel?: boolean }) {
     >
       {hero ? (
         <>
-          {/* `hero.band` is already a `hero-band--*` class, so it is used whole. */}
-          <div className={`home-hero__media ${hero.band}`} aria-hidden="true">
+          {/* The same crop class the landing uses: both are full-bleed plates. */}
+          <div className={`home-hero__media ${hero.crop}`} aria-hidden="true">
             <img src={hero.src} alt="" />
           </div>
           <div className="home-hero__scrim" aria-hidden="true" />

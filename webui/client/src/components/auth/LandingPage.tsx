@@ -60,7 +60,7 @@ export function LandingPage(props: { onSignIn: () => void }) {
 
   const media = (
     <>
-      <div className={`landing-media ${hero.focus}`} aria-hidden="true">
+      <div className={`landing-media ${hero.crop}`} aria-hidden="true">
         <img src={hero.src} alt="" />
       </div>
       <div className="landing-scrim" aria-hidden="true" />

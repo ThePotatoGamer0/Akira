@@ -5209,53 +5209,39 @@ html.landing-lock body {
   transform-origin: center 40%;
 }
 
-.hero-media--makima img,
-.hero-band--makima img {
-  object-position: center center;
-}
-
-/* The band is short and wide: lift the crop so faces stay in it. */
-.hero-band--reze img {
-  object-position: 35% 30%;
-}
-
-.hero-band--aki img,
-.hero-band--sungjinwoo img,
-.hero-band--yor img {
-  object-position: center 22%;
-}
-
-.hero-band--talia img,
-.hero-band--frieren img,
-.hero-band--lucy img {
+/* One crop point per piece, for both full-bleed plates: the signed-out landing
+   and the signed-in home. They are the same shape of image in the same shape of
+   box, so a focal point tuned on one is right on the other. The vertical key
+   is what keeps the face in frame; the horizontal one picks which shoulder. */
+.hero-crop--makima img {
   object-position: center 20%;
 }
 
-.hero-media--reze img {
-  object-position: 35% center;
-}
-
-.hero-media--aki img {
+.hero-crop--reze img {
   object-position: center 20%;
 }
 
-.hero-media--talia img {
-  object-position: center 22%;
+.hero-crop--aki img {
+  object-position: center 20%;
 }
 
-.hero-media--frieren img {
+.hero-crop--talia img {
+  object-position: center 20%;
+}
+
+.hero-crop--frieren img {
+  object-position: center 20%;
+}
+
+.hero-crop--lucy img {
   object-position: center 18%;
 }
 
-.hero-media--lucy img {
-  object-position: center 15%;
-}
-
-.hero-media--sungjinwoo img {
+.hero-crop--sungjinwoo img {
   object-position: center 18%;
 }
 
-.hero-media--yor img {
+.hero-crop--yor img {
   object-position: center 20%;
 }
 
@@ -5422,50 +5408,37 @@ html.landing-lock body {
     padding-left: clamp(2rem, 8vw, 6rem);
   }
 
-  .hero-media--makima img {
-    object-position: 62% center;
+  /* Full-window plates scale to the height, so only the vertical key moves the
+     crop. The pieces that used to carry an x-offset now sit in the base block
+     with everyone else; nothing here needs a desktop-only value yet. */
+  .hero-crop--aki img {
+    object-position: center 16%;
   }
 
-  .hero-media--reze img {
-    object-position: 28% center;
+  .hero-crop--talia img {
+    object-position: center 17%;
   }
 
-  .hero-media--aki img {
-    object-position: center 18%;
+  .hero-crop--sungjinwoo img {
+    object-position: center 28%;
   }
 
-  .hero-media--talia img {
-    object-position: 55% 20%;
-  }
-
-  .hero-media--sungjinwoo img {
-    object-position: 58% 15%;
-  }
-
-  .hero-media--yor img {
-    object-position: 48% 18%;
+  .hero-crop--yor img {
+    object-position: center 16%;
   }
 }
 
 @media (max-width: 700px) {
-  .hero-media--makima img {
-    object-position: center 35%;
+  .hero-crop--makima img {
+    object-position: center 30%;
   }
 
-  .hero-media--reze img {
-    object-position: 42% 28%;
+  .hero-crop--reze img {
+    object-position: center 26%;
   }
 
-  .hero-media--aki img {
-    object-position: center 12%;
-  }
-
-  .hero-media--talia img,
-  .hero-media--frieren img,
-  .hero-media--lucy img,
-  .hero-media--sungjinwoo img,
-  .hero-media--yor img {
-    object-position: center 18%;
+  .hero-crop--aki img {
+    object-position: center 14%;
   }
 
   .landing-credit {
