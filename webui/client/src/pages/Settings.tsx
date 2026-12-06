@@ -7,6 +7,8 @@ import { chromeRailSupported, setChromeLayout, type ChromeLayout } from "../lib/
 import { hapticsEnabled, hapticsSupported, setHapticsEnabled } from "../lib/haptics.js";
 import { writeCollectionPrefs } from "../lib/collectionPrefs.js";
 import { COLLECTION_ORDERS, collectionOrder } from "../lib/collectionView.js";
+import { HEROES, heroById, pickHero } from "../lib/heroArt.js";
+import { readArtChoice, writeArtChoice } from "../lib/artPref.js";
 import { frameLabel, studioFrames } from "../lib/frames.js";
 import type { CollectionStudio, Me } from "../types/index.js";
 
@@ -19,6 +21,8 @@ export function SettingsPage(props: {
   chrome: ChromeLayout;
   onChromeChange: (layout: ChromeLayout) => void;
   onSaved: () => void;
+  /** Called once the session is gone on the server: clears this device and reloads. */
+  onEndSession: (kind: "signed-out" | "deleted") => void;
 }) {
   const [preferredName, setPreferredName] = useState(sanitizePreferredName(props.me.preferredName ?? "") ?? "");
   const [nameMsg, setNameMsg] = useState<string | null>(null);
@@ -27,6 +31,9 @@ export function SettingsPage(props: {
   const [order, setOrder] = useState(collectionOrder(props.me.collectionOrder));
   const [continuous, setContinuous] = useState(props.me.continuousScroll === true);
   const [seriesTitle, setSeriesTitle] = useState(props.me.seriesTitle === "romaji" ? "romaji" : "english");
+  const [art, setArt] = useState(() => readArtChoice() ?? "");
+  // What the preview shows for "Rotate": one piece, held for this visit.
+  const [artSample] = useState(() => pickHero());
   const [collectionMsg, setCollectionMsg] = useState<string | null>(null);
   const [collectionBusy, setCollectionBusy] = useState<string | null>(null);
   const [reminders, setReminders] = useState<{ action: string; enabled: boolean }[] | null>(null);
@@ -38,6 +45,12 @@ export function SettingsPage(props: {
   const currentThemeInfo = THEMES.find((entry) => entry.id === theme);
   const [canBuzz, setCanBuzz] = useState(hapticsSupported);
   const [wideScreen, setWideScreen] = useState(chromeRailSupported);
+  const [signOutBusy, setSignOutBusy] = useState(false);
+  const [dangerMsg, setDangerMsg] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // Typed by hand: the handle is what the DELETE route checks, not a button press.
+  const [deleteTyped, setDeleteTyped] = useState("");
+  const deleteHandle = props.me.discordUsername ?? "";
 
   useEffect(() => {
     const query = window.matchMedia("(pointer: coarse)");
@@ -196,6 +209,47 @@ export function SettingsPage(props: {
     }
   }
 
+  async function signOut() {
+    setDangerMsg(null);
+    setSignOutBusy(true);
+    try {
+      const res = await props.fetchApi("/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => null)) as { error?: string } | null;
+        setDangerMsg(json?.error ?? "Akira couldn't sign you out.");
+        return;
+      }
+      // The reload is the page change: the hook has no "signed out" view of its own.
+      props.onEndSession("signed-out");
+    } catch {
+      setDangerMsg("Akira couldn't reach the server to sign you out.");
+    } finally {
+      setSignOutBusy(false);
+    }
+  }
+
+  async function deleteAccount() {
+    setDangerMsg(null);
+    setSignOutBusy(true);
+    try {
+      const res = await props.fetchApi("/auth/me", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: deleteTyped }),
+      });
+      const json = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setDangerMsg(json?.error ?? "Akira couldn't delete the account.");
+        return;
+      }
+      props.onEndSession("deleted");
+    } catch {
+      setDangerMsg("Akira couldn't reach the server to delete the account.");
+    } finally {
+      setSignOutBusy(false);
+    }
+  }
+
   return (
     <div>
       <h2 className="page-title">
@@ -263,6 +317,31 @@ export function SettingsPage(props: {
           />
           <p className="settings-hint">
             Names on Characters, Collection, and Stats. Search still finds English and Romaji.
+          </p>
+        </div>
+        <div className="settings-row">
+          <span className="settings-label">Home artwork</span>
+          <MenuSelect
+            className="settings-menu"
+            label="Home artwork"
+            value={art}
+            options={[
+              { value: "", label: `Rotate · ${HEROES.length} pieces` },
+              ...HEROES.map((hero) => ({ value: hero.src, label: `${hero.label} · @${hero.artist}` })),
+            ]}
+            onChange={(value) => {
+              // On this device only: the landing page has to honour it before
+              // there is an account to save anything against.
+              setArt(value);
+              writeArtChoice(value === "" ? null : value);
+            }}
+          />
+          <p className="settings-hint">
+            The image behind the greeting. Rotate picks a different one each visit; picking a piece keeps it.{" "}
+            {art
+              ? `Showing ${heroById(art)?.label ?? "your pick"} on this device.`
+              : `Showing ${artSample.label} on this device right now; the next visit may differ.`}{" "}
+            Saved on this device only, like the theme.
           </p>
         </div>
         <div className="settings-row">
@@ -447,6 +526,87 @@ export function SettingsPage(props: {
         )}
         {reminderMsg ? (
           <p role="alert">{reminderMsg}</p>
+        ) : null}
+      </div>
+
+      <div className="panel panel--danger">
+        <h2>
+          <span className="gradient-text">Dangerous</span>
+        </h2>
+        <p className="settings-hint">
+          Signing out only forgets this browser. Deleting the account cannot be undone, and your cards go back to the pool.
+        </p>
+        <div className="settings-row">
+          <div>
+            <span className="settings-label">Sign out</span>
+            <p className="settings-hint">Keeps your account and cards. The next visit asks for a Discord code again.</p>
+          </div>
+          <button type="button" className="secondary" disabled={signOutBusy} onClick={() => void signOut()}>
+            {signOutBusy ? "Working…" : "Sign out"}
+          </button>
+        </div>
+        <div className="settings-row">
+          <div>
+            <span className="settings-label">Delete account</span>
+            <p className="settings-hint">
+              {confirmDelete
+                ? `Cannot be undone. Type ${deleteHandle || "your Discord handle"} to confirm.`
+                : "Your collection, bits, and every setting go with the account, permanently."}
+            </p>
+          </div>
+          {confirmDelete ? (
+            <button
+              type="button"
+              className="secondary"
+              disabled={signOutBusy}
+              onClick={() => {
+                setConfirmDelete(false);
+                setDeleteTyped("");
+                setDangerMsg(null);
+              }}
+            >
+              Cancel
+            </button>
+          ) : (
+            <button type="button" className="danger" onClick={() => setConfirmDelete(true)}>
+              Delete account
+            </button>
+          )}
+        </div>
+        {confirmDelete ? (
+          <form
+            className="danger-confirm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void deleteAccount();
+            }}
+          >
+            <label>
+              Type {deleteHandle || "your Discord handle"} to confirm
+              <input
+                value={deleteTyped}
+                onChange={(e) => setDeleteTyped(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                autoFocus
+                disabled={signOutBusy || !deleteHandle}
+              />
+            </label>
+            <button
+              type="submit"
+              className="danger"
+              disabled={
+                signOutBusy ||
+                !deleteHandle ||
+                deleteTyped.trim().toLowerCase() !== deleteHandle.trim().toLowerCase()
+              }
+            >
+              {signOutBusy ? "Deleting…" : "Delete forever"}
+            </button>
+          </form>
+        ) : null}
+        {dangerMsg ? (
+          <p role="alert">{dangerMsg}</p>
         ) : null}
       </div>
     </div>

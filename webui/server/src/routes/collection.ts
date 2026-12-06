@@ -526,12 +526,20 @@ collectionRouter.get("/:userId", async (req, res) => {
   const q = queryParam(req.query["q"]).trim().slice(0, 80);
   const order = collectionOrder(queryParam(req.query["order"]));
   const prefilter = collectionPrefilter(q);
-  // "wants" narrows the shown collection to characters the viewer is watching.
-  const want = queryParam(req.query["want"]) === "1";
-  const wantedCharacters = want
-    ? new Set((await prisma.wishlist.findMany({ where: { userId: req.user!.id }, select: { characterId: true } })).map((row) => row.characterId))
+  // "want=1" keeps the cards the viewer is watching. "want=owner" keeps the cards
+  // the collection's owner is watching, which is what makes a trade finder: on
+  // your own binder it shows what the other player wants from you.
+  const want = queryParam(req.query["want"]);
+  const ownerWanted = want === "owner";
+  if (want && want !== "1" && !ownerWanted) {
+    res.status(400).json({ error: "want must be 1 or owner." });
+    return;
+  }
+  const wantBy = ownerWanted ? owner.id : want === "1" ? req.user!.id : null;
+  const wantedCharacters = wantBy
+    ? new Set((await prisma.wishlist.findMany({ where: { userId: wantBy }, select: { characterId: true } })).map((row) => row.characterId))
     : null;
-  const wantWhere: Prisma.CardWhereInput = want
+  const wantWhere: Prisma.CardWhereInput = wantBy
     ? { variant: { characterId: { in: [...(wantedCharacters ?? [])] } } }
     : {};
   const where: Prisma.CardWhereInput = { ownerId: userId, ...wantWhere, ...prefilter };

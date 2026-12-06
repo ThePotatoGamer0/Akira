@@ -1,7 +1,24 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  TIMER_KEYS,
+  nextAnnouncements,
+  readyKey,
+  showsReadyDot,
+  timerIsReady,
+  type Announced,
+  type TimerEnds,
+  type TimerKey,
+  type TimerReady,
+} from "../lib/cooldowns.js";
 
-type TimersResponse = { serverNow: number; drop: number; grab: number; daily: number };
-type TimerKey = "drop" | "grab" | "daily";
+type TimerBody = {
+  serverNow: number;
+  drop: number;
+  grab: number;
+  daily: number;
+  /** Omitted by an older server; then a zero-length deadline means ready. */
+  ready?: TimerReady;
+};
 
 type Row = {
   key: TimerKey;
@@ -33,42 +50,42 @@ export function CooldownClock(props: {
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
 }) {
   // Epoch milliseconds when each timer ends, already shifted onto this device's clock.
-  const [ends, setEnds] = useState<Record<TimerKey, number> | null>(null);
+  const [ends, setEnds] = useState<TimerEnds | null>(null);
+  // What the server said at the last poll. Readiness is this, not a comparison.
+  const [ready, setReady] = useState<TimerReady | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [toasts, setToasts] = useState<string[]>([]);
   const host = useRef<HTMLDivElement>(null);
-  const announced = useRef<Record<TimerKey, boolean> | null>(null);
+  const announced = useRef<Announced | null>(null);
+  // The ready set the player last looked at, so opening the clock clears the dot.
+  const [dismissed, setDismissed] = useState<string | null>(null);
 
   async function load() {
     const res = await props.fetchApi("/economy/cooldowns");
     if (!res.ok) return;
-    const json = (await res.json()) as TimersResponse;
+    const json = (await res.json()) as TimerBody;
     const skew = json.serverNow - Date.now();
-    const next = {
+    const nextEnds: TimerEnds = {
       drop: json.drop - skew,
       grab: json.grab - skew,
       daily: json.daily - skew,
     };
-    setEnds(next);
-    // A timer that was running and came back as ready is announced once.
-    const current = announced.current;
-    if (current === null) {
-      // First poll only records state, so a page load doesn't toast old timers.
-      announced.current = {
-        drop: next.drop <= Date.now(),
-        grab: next.grab <= Date.now(),
-        daily: next.daily <= Date.now(),
-      };
-      return;
+    const nextReady: TimerReady = json.ready ?? {
+      drop: nextEnds.drop <= json.serverNow,
+      grab: nextEnds.grab <= json.serverNow,
+      daily: nextEnds.daily <= json.serverNow,
+    };
+    setEnds(nextEnds);
+    setReady(nextReady);
+    // A timer that was running last poll and is ready now is announced once. The
+    // first poll only records state, so a page load never toasts an old timer.
+    const result = nextAnnouncements(announced.current, nextReady);
+    announced.current = result.mark;
+    if (result.ready.length > 0) {
+      const lines = ROWS.filter((row) => result.ready.includes(row.key)).map((row) => row.ready);
+      setToasts((list) => [...list, ...lines]);
     }
-    const ready: string[] = [];
-    for (const row of ROWS) {
-      const done = next[row.key] <= Date.now();
-      if (done && !current[row.key]) ready.push(row.ready);
-      current[row.key] = done;
-    }
-    if (ready.length > 0) setToasts((list) => [...list, ...ready]);
   }
 
   useEffect(() => {
@@ -111,8 +128,25 @@ export function CooldownClock(props: {
   }, [open]);
 
   const remaining = (key: TimerKey) => (ends ? ends[key] - now : 0);
-  const soonest = ends ? Math.min(...ROWS.map((row) => remaining(row.key))) : 0;
-  const allReady = ends !== null && soonest <= 0;
+  const rowReady = (key: TimerKey) => {
+    if (!ends || !ready) return false;
+    // Between polls the countdown can run out on its own; a server "ready" is
+    // final, so a finished timer never slips back to counting for a few ms.
+    return timerIsReady(key, ends, ready, now);
+  };
+  const shownReady = Object.fromEntries(
+    TIMER_KEYS.map((key) => [key, rowReady(key)]),
+  ) as TimerReady;
+  // Something is ready; the player sees it in the panel. The dot clears when they
+  // open the clock and returns when another cooldown ends after that.
+  const anyReady = ready !== null && showsReadyDot(shownReady, dismissed);
+
+  function toggle() {
+    setOpen((value) => {
+      if (!value) setDismissed(readyKey(shownReady));
+      return !value;
+    });
+  }
 
   return (
     <>
@@ -120,9 +154,9 @@ export function CooldownClock(props: {
         <button
           type="button"
           className="notice-bell"
-          aria-label={allReady ? "Cooldowns, all ready" : "Cooldowns"}
+          aria-label={anyReady ? "Cooldowns, some ready" : "Cooldowns"}
           aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
+          onClick={toggle}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -135,7 +169,7 @@ export function CooldownClock(props: {
               strokeLinejoin="round"
             />
           </svg>
-          {allReady ? <span className="notice-count cooldown-ready" aria-hidden="true" /> : null}
+          {anyReady ? <span className="notice-count cooldown-ready" aria-hidden="true" /> : null}
         </button>
         {open ? (
           <div className="notice-panel cooldown-panel" role="dialog" aria-label="Cooldowns">
@@ -147,12 +181,14 @@ export function CooldownClock(props: {
             ) : (
               <ul className="cooldown-list">
                 {ROWS.map((row) => {
-                  const ms = remaining(row.key);
-                  const ready = ms <= 0;
+                  const isReady = rowReady(row.key);
                   return (
-                    <li key={row.key} className={ready ? "cooldown-row ready" : "cooldown-row"}>
+                    <li
+                      key={row.key}
+                      className={isReady ? (dismissed?.includes(row.key) ? "cooldown-row ready seen" : "cooldown-row ready") : "cooldown-row"}
+                    >
                       <span>{row.label}</span>
-                      <time>{ready ? "Ready" : remainingText(ms)}</time>
+                      <time>{isReady ? "Ready" : remainingText(remaining(row.key))}</time>
                     </li>
                   );
                 })}

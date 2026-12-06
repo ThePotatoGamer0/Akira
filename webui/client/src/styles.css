@@ -611,6 +611,7 @@ html[data-mode="dark"] .theme-toggle__moon {
   z-index: 200;
 }
 
+
 html:is([data-theme="akira"], [data-theme="catppuccin"]) .notice-bell-host {
   right: calc(max(1rem, env(safe-area-inset-right)) + 2.65rem + 0.45rem);
 }
@@ -776,6 +777,13 @@ html:is([data-theme="akira"], [data-theme="catppuccin"]) .notice-bell-host {
   font-weight: 700;
 }
 
+/* A ready cooldown the player has already opened the clock to see. It stays
+   legible but stops shouting, so only something actually new stands out. */
+.cooldown-row.ready.seen time {
+  color: var(--ink2);
+  font-weight: 500;
+}
+
 .notice-toasts {
   position: fixed;
   left: 50%;
@@ -856,12 +864,26 @@ html:not(:is([data-theme="akira"], [data-theme="catppuccin"])) .webui-header {
 
 /* One recipe for every gradient heading, so a theme only sets --accent* and stops. */
 .gradient-text {
-  background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+  /* The gradient is built in its own property first. A shorthand written straight
+     onto the element is dropped when the browser serialises ::before/::after
+     pseudo-shorthands, and that takes the text fill with it. */
+  --grad: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+  background: var(--grad);
   background-size: 300% 300%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: gradient-shift 4s ease infinite;
+  /* A clipped fill plus a text-shadow paints as a black glyph with light
+     corners, so the halo is explicitly empty here — this is the layer that must
+     stay clean, whatever an enclosing halo rule would otherwise say. */
+  text-shadow: none;
+  /* No background animation here. Animating a clipped background forces a
+     compositor layer whose texture can be resized or dropped for a frame, and
+     that flashes as a solid block in the text colour — a white square on a
+     light gradient. The brand wordmark and the rest of the page still animate;
+     text sitting directly on artwork stays at one position so its paint is
+     stable from first frame. */
+  animation: none;
 }
 
 /* A palette with one colour has no shift to animate, and a 300% size would only
@@ -869,10 +891,12 @@ html:not(:is([data-theme="akira"], [data-theme="catppuccin"])) .webui-header {
 [data-theme="amoled"] .gradient-text,
 [data-theme="nord"] .gradient-text,
 [data-theme="solarized"] .gradient-text,
-[data-theme="paper"] .gradient-text {
+[data-theme="paper"] .gradient-text,
+.home-hero__glyph.gradient-text {
   animation: none;
   background-size: 100% 100%;
 }
+
 
 .webui-badge {
   background: var(--surface);
@@ -2122,6 +2146,12 @@ html[data-mode="dark"] .composer-pop > input {
 .webui-main {
   opacity: 0;
   animation: fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+}
+
+/* Home brings its own plate and entrance; fading the column too would double it. */
+.webui-main:has(> .home-hero) {
+  opacity: 1;
+  animation: none;
 }
 
 .webui-lede {
@@ -4545,7 +4575,8 @@ button.linkish {
   letter-spacing: -0.05em;
   line-height: 0.95;
   white-space: nowrap;
-  background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+  --grad: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+  background: var(--grad);
   background-size: 300% 300%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -4994,6 +5025,174 @@ html.landing-lock body {
   background: #0f0c14;
 }
 
+/* The legal strip is pinned to the page corners, not laid out in the flex row:
+   it must not move the copy or take room from the plate, which is why it is
+   out of flow like the credit line rather than a sibling of the copy. */
+.landing > .legal-footer {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(0.55rem, env(safe-area-inset-bottom));
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  color: rgba(244, 239, 255, 0.55);
+}
+
+/* The credit already owns the bottom-right corner, so it steps up one line. */
+.landing > .landing-credit:has(~ .legal-footer) {
+  bottom: max(2.4rem, calc(env(safe-area-inset-bottom) + 1.85rem));
+}
+
+/* A page too short to fill the window still keeps the legal strip at the bottom,
+   the same place it has on long pages where it simply follows the content. */
+.webui-root:not(.home-full) .webui-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.webui-root:not(.home-full) .legal-footer {
+  margin-top: auto;
+}
+
+/* The one quiet strip on every page: terms and privacy, small and soft enough
+   that it never competes with the content above it. */
+.legal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.6rem;
+  margin: 1.6rem 0 0;
+  padding: 0.9rem 0 0.2rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  color: var(--ink2);
+  opacity: 0.66;
+}
+
+.legal-footer a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.legal-footer a:hover,
+.legal-footer a:focus-visible {
+  color: var(--accent);
+  border-bottom-color: currentColor;
+  opacity: 1;
+}
+
+.legal-footer span[aria-hidden="true"] {
+  color: var(--accent);
+  opacity: 0.7;
+}
+
+/* Over art the strip's links go light instead, and the scrim keeps them readable. */
+.landing > .legal-footer a:hover,
+.landing > .legal-footer a:focus-visible {
+  color: #f4efff;
+}
+
+/* What a finished sign-out says on the landing, until the player signs in again. */
+.landing-toast {
+  position: fixed;
+  left: 50%;
+  top: max(1rem, env(safe-area-inset-top));
+  z-index: 5;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(30rem, calc(100vw - 2rem));
+  padding: 0.7rem 1.1rem;
+  border: 1px solid rgba(244, 239, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(15, 12, 20, 0.82);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  box-shadow: 0 12px 30px rgba(8, 6, 12, 0.4);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-align: center;
+  color: #f4efff;
+  animation: landing-toast-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes landing-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -0.6rem);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-toast {
+    animation: none;
+  }
+}
+
+/* The Dangerous card: a real panel, wearing the warning colour only where a
+   button or the heading needs it, so it doesn't look broken in every theme. */
+.panel--danger {
+  border-color: color-mix(in srgb, #b64032 42%, var(--border));
+}
+
+.panel--danger h2 .gradient-text {
+  background-image: linear-gradient(120deg, #e0796a, #b64032);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* One short row that fills the card: the label takes the width the field needs,
+   and the button sits at its right end. The label's `flex-basis` is deliberately
+   `auto`, not a rem length: it is a column box, so a rem basis would be a
+   *height* and reserve that much empty space above the field. */
+.danger-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed color-mix(in srgb, #b64032 40%, var(--border));
+  border-radius: var(--radius);
+}
+
+.danger-confirm label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: var(--ink2);
+}
+
+.danger-confirm input {
+  flex: none;
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.danger-confirm button {
+  flex: none;
+  white-space: nowrap;
+  padding: 0.55rem 0.9rem;
+}
+
 .landing-media,
 .landing-scrim {
   position: absolute;
@@ -5010,35 +5209,53 @@ html.landing-lock body {
   transform-origin: center 40%;
 }
 
-.landing-media--makima img {
+.hero-media--makima img,
+.hero-band--makima img {
   object-position: center center;
 }
 
-.landing-media--reze img {
-  object-position: 35% center;
+/* The band is short and wide: lift the crop so faces stay in it. */
+.hero-band--reze img {
+  object-position: 35% 30%;
 }
 
-.landing-media--aki img {
-  object-position: center 20%;
-}
-
-.landing-media--talia img {
+.hero-band--aki img,
+.hero-band--sungjinwoo img,
+.hero-band--yor img {
   object-position: center 22%;
 }
 
-.landing-media--frieren img {
+.hero-band--talia img,
+.hero-band--frieren img,
+.hero-band--lucy img {
+  object-position: center 20%;
+}
+
+.hero-media--reze img {
+  object-position: 35% center;
+}
+
+.hero-media--aki img {
+  object-position: center 20%;
+}
+
+.hero-media--talia img {
+  object-position: center 22%;
+}
+
+.hero-media--frieren img {
   object-position: center 18%;
 }
 
-.landing-media--lucy img {
+.hero-media--lucy img {
   object-position: center 15%;
 }
 
-.landing-media--sungjinwoo img {
+.hero-media--sungjinwoo img {
   object-position: center 18%;
 }
 
-.landing-media--yor img {
+.hero-media--yor img {
   object-position: center 20%;
 }
 
@@ -5091,22 +5308,37 @@ html.landing-lock body {
   color: rgba(244, 239, 255, 0.84);
 }
 
-.landing-beats {
-  display: flex;
+/* Drop · Grab · Trade · Prestige, set into one pill. On the landing the pill
+   carries its own scrim because there is no card under it; inline-block keeps
+   it hugging the words instead of stretching across the copy column. */
+.landing-beats,
+.home-hero__beats {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem 0.65rem;
+  justify-content: center;
+  gap: 0.4rem 0.6rem;
+  width: fit-content;
   margin: 0;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(244, 239, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(15, 12, 20, 0.42);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  box-shadow: 0 10px 28px rgba(8, 6, 12, 0.28);
   font-family: "Zen Kaku Gothic New", sans-serif;
   font-size: 0.92rem;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(244, 239, 255, 0.62);
+  color: rgba(244, 239, 255, 0.82);
 }
 
-.landing-beats span[aria-hidden="true"] {
-  color: rgba(232, 121, 245, 0.7);
+.landing-beats span[aria-hidden="true"],
+.home-hero__beats span[aria-hidden="true"] {
+  color: rgba(232, 121, 245, 0.85);
   font-weight: 500;
 }
 
@@ -5190,49 +5422,49 @@ html.landing-lock body {
     padding-left: clamp(2rem, 8vw, 6rem);
   }
 
-  .landing-media--makima img {
+  .hero-media--makima img {
     object-position: 62% center;
   }
 
-  .landing-media--reze img {
+  .hero-media--reze img {
     object-position: 28% center;
   }
 
-  .landing-media--aki img {
+  .hero-media--aki img {
     object-position: center 18%;
   }
 
-  .landing-media--talia img {
+  .hero-media--talia img {
     object-position: 55% 20%;
   }
 
-  .landing-media--sungjinwoo img {
+  .hero-media--sungjinwoo img {
     object-position: 58% 15%;
   }
 
-  .landing-media--yor img {
+  .hero-media--yor img {
     object-position: 48% 18%;
   }
 }
 
 @media (max-width: 700px) {
-  .landing-media--makima img {
+  .hero-media--makima img {
     object-position: center 35%;
   }
 
-  .landing-media--reze img {
+  .hero-media--reze img {
     object-position: 42% 28%;
   }
 
-  .landing-media--aki img {
+  .hero-media--aki img {
     object-position: center 12%;
   }
 
-  .landing-media--talia img,
-  .landing-media--frieren img,
-  .landing-media--lucy img,
-  .landing-media--sungjinwoo img,
-  .landing-media--yor img {
+  .hero-media--talia img,
+  .hero-media--frieren img,
+  .hero-media--lucy img,
+  .hero-media--sungjinwoo img,
+  .hero-media--yor img {
     object-position: center 18%;
   }
 
@@ -5247,5 +5479,347 @@ html.landing-lock body {
     background:
       linear-gradient(180deg, rgba(15, 12, 20, 0.2) 0%, rgba(15, 12, 20, 0.45) 42%, rgba(15, 12, 20, 0.94) 100%),
       radial-gradient(ellipse at 50% 30%, rgba(124, 77, 255, 0.18), transparent 55%);
+  }
+}
+
+/* ── Signed-in home ──
+ * The plate fills the whole viewport, as the landing does, and nothing is laid
+ * over it. The shell's own chrome — brand, badge, nav, clock — floats on top in
+ * a transparent header, so its text keeps the theme's colours and its buttons
+ * keep their surfaces.
+ */
+/* The plate is the only full-bleed part; the chrome and the copy stay in the
+   same centred column every other page uses. */
+.webui-root.home-full {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.webui-root.home-full .webui-chrome {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Over the plate the mark needs its own ground to stay legible. The card is drawn
+   entirely outside the layout — an absolute inset with a border — so the header
+   keeps exactly the size, position and rhythm it has on every other page, and
+   the card can be padded as far as the eye needs without moving anything. */
+.webui-root.home-full .webui-mark {
+  position: relative;
+}
+
+/* The card is the same surface as every other page, but its edges soften as the
+   plate behind it gets brighter, so a pale plate doesn't leave a pale card on a
+   pale image with no edge to read. */
+.webui-root.home-full .webui-mark::before {
+  content: "";
+  position: absolute;
+  inset: -0.6rem -0.95rem -0.45rem -0.95rem;
+  border: 1px solid color-mix(in srgb, var(--art-ink) 20%, var(--border));
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 6px 22px var(--shadow-tint);
+  z-index: -1;
+}
+
+/* Keep the header's own spacing so the nav sits at the same height as on every
+   other page; only the rule itself is dropped against the art. */
+.webui-root.home-full .webui-header {
+  border-bottom-color: transparent;
+  background: transparent;
+}
+
+.webui-root.home-full .webui-nav {
+  background: transparent;
+}
+
+/* Toggling is a transition, not a page load, so the card's entrance animation
+   would replay and hold the mark short of its final spot. */
+.webui-root.home-full .webui-mark .webui-kana {
+  opacity: 1;
+  animation: none;
+}
+
+/* Floating over art, every pill needs an opaque face: the hover and active
+   states would otherwise tint the plate through and lose their own shape. */
+.webui-root.home-full .webui-nav a,
+.webui-root.home-full .webui-nav a:hover,
+.webui-root.home-full .webui-nav a.active {
+  background: var(--surface);
+}
+
+.webui-root.home-full .webui-nav a.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.webui-root.home-full .webui-nav a:hover {
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+.webui-root.home-full .webui-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.webui-root.home-full .webui-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+}
+
+/* The plate spans the viewport behind everything. It cannot sit at z-index -1
+   inside the wrapper's stacking context, because the hero and the chrome are
+   siblings in it and the hero would paint over the header. */
+.home-hero__media {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.home-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  transform-origin: center 40%;
+  animation: hero-push 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hero-push {
+  from {
+    transform: scale(1.1);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* The greeting is the heading, and a flow-root box: the credit sits in its own
+   corner, and the name's line boxes stay inside the page column. */
+.home-hero__greeting {
+  position: relative;
+  display: flow-root;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding-right: 9.5rem;
+  /* The halo and the gradient can't share an element (see .home-hero__shadow),
+     so the greeting is the containing block the halo layer is lifted out of. */
+  isolation: isolate;
+  /* The greeting fades in as one piece: the shadow and its glyphs share the
+     parent, so the words never appear on the plate before they are meant to. */
+  opacity: 0;
+  animation: fade-up 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+}
+
+/* A label, not a shout: the sentence keeps its own case and punctuation. It stays
+   inline, not a block, so the halo layer can reproduce it word for word. It is the
+   same weight as the name and scales with the screen; the wide tracking that made
+   it read as a caption is what made it hard to legible on a desktop plate. */
+.home-hero__kicker {
+  display: inline;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: var(--accent);
+}
+
+/* The name finishes the sentence, so it hangs its comma off the left edge and
+   starts the line at the same column as the lead. */
+/* ── Readability over art ──────────────────────────────────────────────
+ * No scrim across the plate — that was the point of showing it. Instead the
+ * greeting casts its own light: a soft blurred shadow behind each glyph, wide
+ * enough to work on bright art and invisible on dark art. Each plate is measured
+ * against the copy's own region, so the plate knows whether it is dark, busy or
+ * pale behind the greeting. */
+.home-hero__shadow {
+  /* The halo is a soft *tint*, not the theme's opaque scrim: at these radii an
+     0.92-alpha black would lay a solid plate around the letters, which is the
+     card this is meant to avoid. Blur is in px, not em, so the big name doesn't
+     get a blur four times the lead's. */
+  text-shadow:
+    0 0 calc(6px * var(--halo, 1)) rgba(8, 6, 12, 0.55),
+    0 0 calc(2.5px * var(--halo, 1)) rgba(8, 6, 12, 0.6),
+    0 1px calc(1.5px * var(--halo, 1)) rgba(8, 6, 12, 0.7);
+}
+
+/* Plates bright enough behind the copy need a wider halo; calm plates keep the
+   default, which is already enough for a mid-tone. */
+.plate-glow-1 {
+  --halo: 1.4;
+}
+
+.plate-glow-2 {
+  --halo: 1.8;
+}
+
+/* When the plate is bright *and* pale, the letters themselves flip to the
+   palette's own ink. A theme's ink is picked to read on its surfaces, so it
+   stays in the palette instead of hard-coding white or black. */
+.plate-glow-2 .home-hero__kicker {
+  color: var(--art-ink);
+}
+
+/* Pale plates get a wider halo so the ink keeps its edge on paper. */
+.plate-glow-2 {
+  --halo: 2.2;
+}
+
+/* On a pale plate the gradient flips to the palette's own ink. A theme's ink is
+   picked to read on its surfaces, so it stays in the palette instead of hard-
+   coding white or black. It still reads as a gradient, just a soft one: a solid
+   ink that fades to a half-transparent version of itself, so nothing has to be
+   computed at parse time — a color-mix() here serialised as color(srgb …) and
+   the browser dropped the clip along with it. */
+.plate-glow-2 .home-hero__glyph {
+  --grad: linear-gradient(135deg, var(--art-ink), transparent 160%);
+  background-image: var(--grad);
+}
+
+/* The name is only the geometry. Its gradient lives on .home-hero__glyph and its
+   shadow on the aria-hidden copy in .home-hero__shadow — each on its own layer.
+   The name itself carries neither, so nothing can make the two fight. It starts
+   the second line in the same column as the lead. */
+.home-hero__name {
+  display: block;
+  margin: 0.08em 0 0;
+  width: fit-content;
+  font-family: "Zen Kaku Gothic New", sans-serif;
+  font-weight: 900;
+  font-size: clamp(3.2rem, 12vw, 6rem);
+  /* Inside the heading the line box has to hold the glyphs: a tighter line-height
+     lets the name paint up over the lead's descenders. */
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+/* The gradient glyphs. The shared recipe is reused, so the name gets the theme's
+   gradient and the same per-theme rest state as the brand; it is never given a
+   text-shadow, which is what let the shadow paint through the clipped fill. */
+.home-hero__glyph {
+  display: inline-block;
+  /* Pin the gradient so nothing can slide it: with a smooth white-to-grey ramp
+     any position change looks like a block of flat colour. */
+  background-position: 0% 50%;
+  /* The clip is declared after the shared recipe so an override that rewrites
+     the gradient can never leave the fill painting the whole box. */
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* The halo: an exact copy of the greeting, rendered under the glyphs with
+   transparent letters, so all it contributes is the shadow around them. It is
+   aria-hidden, and its glyphs are fully transparent: nothing of it can paint
+   over or through the gradient, because the gradient is a separate layer. */
+.home-hero__shadow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-hero__shadow,
+.home-hero__shadow .home-hero__glyph {
+  /* Two independent ways of not painting the copy: fully transparent glyphs,
+     and no background at all. If a compositor gets the clip wrong for a frame,
+     there is nothing underneath for it to reveal. */
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.home-hero__kicker,
+.home-hero__name {
+  position: relative;
+  z-index: 1;
+}
+
+/* Signed-in home sits inside the copy column: the pill only needs the font size
+   nudged, the shared rules above give it the same shape as the landing. */
+.home-hero__beats {
+  font-size: 0.9rem;
+}
+
+/* Anchored to the greeting's bottom right corner; the copy's own padding keeps
+   it clear of the bottom edge, so it has no page corner to get lost in. */
+.home-hero__credit {
+  position: absolute;
+  right: 0;
+  bottom: 0.25em;
+  padding: 0.2em 0.55em;
+  border-radius: 999px;
+  background: rgba(15, 12, 20, 0.5);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: rgba(244, 239, 255, 0.78);
+}
+
+.home-hero__credit a {
+  color: rgba(244, 239, 255, 0.86);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(244, 239, 255, 0.3);
+}
+
+.home-hero__credit a:hover {
+  color: #fff;
+  border-bottom-color: #e879f5;
+}
+
+/* On a phone the greeting gives the name nearly the whole column, so the credit
+   moves back to full width under it rather than leaving the name a sliver. */
+@media (max-width: 700px) {
+  .home-hero__greeting {
+    width: 100%;
+    padding-right: 0;
+  }
+
+  .home-hero__credit {
+    position: static;
+    margin-top: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__greeting {
+    opacity: 1;
+    animation: none;
+  }
+
+  .home-hero__media img {
+    transform: none;
+    animation: none;
   }
 }

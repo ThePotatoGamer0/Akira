@@ -22,7 +22,15 @@ economyRouter.get("/bits", authMiddleware, async (req, res) => {
   res.json({ bits: req.user!.bits });
 });
 
-/** Remaining cooldowns for the clock in the header. Read live; nothing is logged. */
+/**
+ * Cooldowns for the clock in the header. Read live; nothing is logged.
+ *
+ * `serverNow` is stamped after the read, so the whole payload is one moment: a
+ * stamp taken before the database call makes every deadline look a few
+ * milliseconds further away than it is, and a finished timer then arrives as
+ * "ends in 3ms" instead of "ready". `ready` says it outright, so the clock never
+ * has to infer a lane from a timestamp that is a hair on the wrong side of now.
+ */
 economyRouter.get("/cooldowns", authMiddleware, async (req, res) => {
   const timers = await readTimers(req.user!.discordId);
   const at = Date.now();
@@ -31,6 +39,11 @@ economyRouter.get("/cooldowns", authMiddleware, async (req, res) => {
     drop: at + timers.dropMs,
     grab: at + timers.grabMs,
     daily: at + timers.dailyMs,
+    ready: {
+      drop: timers.dropMs <= 0,
+      grab: timers.grabMs <= 0,
+      daily: timers.dailyMs <= 0,
+    },
   });
 });
 

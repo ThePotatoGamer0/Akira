@@ -2,6 +2,24 @@
 
 export type HomeWelcomeParts = { lead: string; tail: string };
 
+/** The greeting's two lines, for a page that sets the name on its own line:
+ *  "What next," over "Preview?" — the comma closes the lead and the question
+ *  (if the line is a question) closes the name. */
+export type HomeWelcomeLines = { lead: string; name: string };
+
+function whoName(name: string | undefined): string {
+  return name?.trim() || "friend";
+}
+
+export function homeWelcomeLines(now: Date, name: string | undefined): HomeWelcomeLines {
+  const line = pickLine(now);
+  const who = whoName(name);
+  return {
+    lead: `${line.lead},`,
+    name: line.question ? `${who}?` : who,
+  };
+}
+
 type Line = { lead: string; question?: boolean };
 
 function bucket(h: number): Line[] {
@@ -64,11 +82,15 @@ function stablePickIndex(length: number, now: Date, hour: number): number {
   return Math.abs(mix) % length;
 }
 
-export function homeWelcomeParts(now: Date, addressName: string | undefined): HomeWelcomeParts {
-  const name = addressName?.trim() || "friend";
+function pickLine(now: Date): Line {
   const h = now.getHours();
   const lines = bucket(h);
-  const line = lines[stablePickIndex(lines.length, now, h)]!;
+  return lines[stablePickIndex(lines.length, now, h)]!;
+}
+
+export function homeWelcomeParts(now: Date, addressName: string | undefined): HomeWelcomeParts {
+  const line = pickLine(now);
+  const name = whoName(addressName);
 
   if (line.question) {
     return { lead: line.lead, tail: `, ${name}?` };

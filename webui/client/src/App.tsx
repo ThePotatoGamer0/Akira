@@ -17,10 +17,15 @@ import { AdminPage } from "./pages/Admin.js";
 import { CooldownClock } from "./components/CooldownClock.js";
 import { SettingsPage } from "./pages/Settings.js";
 import { ChannelPage } from "./pages/Channel.js";
+import { LegalFooter } from "./lib/legalLinks.js";
 import { chromeLayout, type ChromeLayout } from "./lib/chromeLayout.js";
+import { clearDeviceAccount } from "./lib/offlineCache.js";
 import "./styles.css";
 
 type AuthView = "landing" | "login" | "verify" | "setpass";
+
+/** Where a finished sign-out leaves the message for the landing it reloads into. */
+const SIGN_OUT_NOTE_KEY = "akira.signed-out";
 
 function CompactActivity(props: { name?: string; loading: boolean; error: string | null }) {
   let line = "Signed in";
@@ -35,12 +40,82 @@ function CompactActivity(props: { name?: string; loading: boolean; error: string
   );
 }
 
+/** The API answers a sign-out with this and nothing else; the page then reloads. */
+export type SignOutState = "signed-out" | "deleted";
+
+function Landing(props: { onSignIn: () => void; note: SignOutState | null }) {
+  return (
+    <>
+      <LandingPage onSignIn={props.onSignIn} />
+      {props.note === "signed-out" ? (
+        <p className="landing-toast" role="status">
+          Signed out. See you next drop.
+        </p>
+      ) : props.note === "deleted" ? (
+        <p className="landing-toast" role="status">
+          Your account is gone. Everything you owned is back in the pool.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function App() {
   const auth = useAuth();
   const location = useLocation();
   const [authView, setAuthView] = useState<AuthView>("landing");
   const [authUsername, setAuthUsername] = useState("");
   const [chrome, setChrome] = useState<ChromeLayout>(chromeLayout);
+  const [signOutNote, setSignOutNote] = useState<SignOutState | null>(null);
+
+  /**
+   * The session is gone on the server when this runs. The page reloads rather
+   * than swapping itself for the landing, because there is no hook that reads
+   * "signed out" back into this component's own view; the reload lands on the
+   * landing with `signOutNote` kept in session storage.
+   */
+  const endSession = useCallback((kind: SignOutState) => {
+    if (kind === "signed-out") {
+      // Signing out is not deleting: the theme is a device setting and stays.
+      const { theme } = clearDeviceAccount();
+      if (theme) {
+        try {
+          localStorage.setItem("akira-webui-theme", theme);
+        } catch {
+          // Blocked storage just means the default palette next visit.
+        }
+      }
+    } else {
+      clearDeviceAccount();
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith("akira-home-art")) localStorage.removeItem(key);
+        }
+      } catch {
+        // Blocked storage: nothing there to clear.
+      }
+    }
+    try {
+      sessionStorage.setItem(SIGN_OUT_NOTE_KEY, kind);
+    } catch {
+      // Without the note the landing still shows, just without the message.
+    }
+    window.location.assign("/");
+  }, []);
+
+  /** The note left by a sign-out, read once when the app loads. */
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(SIGN_OUT_NOTE_KEY);
+      if (raw === "signed-out" || raw === "deleted") {
+        setSignOutNote(raw);
+        sessionStorage.removeItem(SIGN_OUT_NOTE_KEY);
+      }
+    } catch {
+      // Nothing to read.
+    }
+  }, []);
+
   const compact = auth.activityLayout === "pip" || auth.activityLayout === "grid";
   const pokeConnection = useCallback(() => auth.checkConnection({ quiet: true }), [auth.checkConnection]);
   const readOnly = !auth.apiUp && Boolean(auth.me);
@@ -103,7 +178,7 @@ export function App() {
 
     // Marketing landing does not need the API. Login / verify still do.
     if (authView === "landing") {
-      return <LandingPage onSignIn={() => setAuthView("login")} />;
+      return <Landing onSignIn={() => setAuthView("login")} note={signOutNote} />;
     }
 
     if (!auth.apiUp) {
@@ -176,10 +251,9 @@ export function App() {
 
   return (
     <WebUiShell rail={rail}>
-      <CooldownClock fetchApi={auth.fetchApi} />
-      <div className="webui-chrome">
+      <CooldownClock fetchApi={auth.fetchApi} />      <div className="webui-chrome">
         <header className="webui-header">
-          <div>
+          <div className="webui-mark">
             <div className="webui-kana">ア キ ラ - WebUI</div>
             <div className="webui-brand">
               <span className="gradient-text">Akira</span>
@@ -239,7 +313,7 @@ export function App() {
         ) : null}
         <div className="webui-main">
           <Routes>
-            <Route path="/" element={<Home me={me} showChannel={!auth.isDiscordActivity} />} />
+            <Route path="/" element={<Home me={me} />} />
             <Route
               path="/channel"
               element={
@@ -287,12 +361,14 @@ export function App() {
                   chrome={chrome}
                   onChromeChange={setChrome}
                   onSaved={() => void auth.refreshMe()}
+                  onEndSession={endSession}
                 />
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
+        <LegalFooter />
       </div>
     </WebUiShell>
   );

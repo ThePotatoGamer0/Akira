@@ -1,83 +1,39 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { pickChosenHero, pickHero, preloadHero } from "../../lib/heroArt.js";
+import { readArtChoice } from "../../lib/artPref.js";
+import { LegalFooter } from "../../lib/legalLinks.js";
 
 const DOCS_URL = "https://docs.akira.potatogamer.uk";
 const GITHUB_URL = "https://github.com/thepotatogamer0/Akira";
 const DISCORD_URL = "https://discord.gg/H7BcjqtYgs";
 
-type HeroArt = {
-  src: string;
-  /** Extra class for crop / focus per piece. */
-  focus: string;
-  artist: string;
-  href: string;
-  /** Portrait crops that only work on thin screens. */
-  mobileOnly?: boolean;
-};
-
-const HEROES: HeroArt[] = [
-  {
-    src: "/landing/hero-makima.jpg",
-    focus: "landing-media--makima",
-    artist: "cherrymaru8",
-    href: "https://x.com/cherrymaru8",
-  },
-  {
-    src: "/landing/hero-reze.jpg",
-    focus: "landing-media--reze",
-    artist: "Kumolin33",
-    href: "https://x.com/Kumolin33",
-  },
-  {
-    src: "/landing/hero-aki.jpg",
-    focus: "landing-media--aki",
-    artist: "Kumolin33",
-    href: "https://x.com/Kumolin33",
-  },
-  {
-    src: "/landing/hero-talia.jpg",
-    focus: "landing-media--talia",
-    artist: "Kumolin33",
-    href: "https://x.com/Kumolin33",
-  },
-  {
-    src: "/landing/hero-frieren.jpg",
-    focus: "landing-media--frieren",
-    artist: "Hamitsu_SanDayo",
-    href: "https://x.com/Hamitsu_SanDayo",
-  },
-  {
-    src: "/landing/hero-lucy.jpg",
-    focus: "landing-media--lucy",
-    artist: "NR_doujin",
-    href: "https://x.com/NR_doujin",
-  },
-  {
-    src: "/landing/hero-sungjinwoo.jpg",
-    focus: "landing-media--sungjinwoo",
-    artist: "Crain1Art",
-    href: "https://x.com/Crain1Art",
-  },
-  {
-    src: "/landing/hero-yor.jpg",
-    focus: "landing-media--yor",
-    artist: "木子翔",
-    href: "https://www.pixiv.net/en/users/652180",
-    mobileOnly: true,
-  },
-];
-
-function pickHero(): HeroArt {
-  const wide = typeof window !== "undefined" && window.matchMedia("(min-width: 701px)").matches;
-  const pool = HEROES.filter((hero) => !(wide && hero.mobileOnly));
-  return pool[Math.floor(Math.random() * pool.length)] ?? HEROES[0]!;
-}
-
 export function LandingPage(props: { onSignIn: () => void }) {
   const root = useRef<HTMLElement>(null);
-  const hero = useMemo(() => pickHero(), []);
+  // Chosen once per visit, so the plate does not swap mid-animation. A piece the
+  // player picked in settings is honoured here too, before they are signed in.
+  const [hero] = useState(() => pickChosenHero(readArtChoice()) ?? pickHero());
+  // The plate fills the screen, so it is loaded before the page is revealed.
+  const [ready, setReady] = useState(false);
 
   useLayoutEffect(() => {
+    let cancelled = false;
+    void preloadHero(hero).then(() => {
+      if (cancelled) return;
+      setReady(true);
+      // Warm a different piece so the next visit opens instantly. A player who
+      // picked a piece is never shown another one, so there is nothing to warm.
+      if (hero.src === pickChosenHero(readArtChoice())?.src) return;
+      const spare = pickHero();
+      if (spare.src !== hero.src) void preloadHero(spare);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hero]);
+
+  useLayoutEffect(() => {
+    if (!ready) return;
     const previousTheme = document.documentElement.getAttribute("data-theme");
     const previousMode = document.documentElement.getAttribute("data-mode");
     document.documentElement.setAttribute("data-theme", "akira");
@@ -88,14 +44,7 @@ export function LandingPage(props: { onSignIn: () => void }) {
       gsap.fromTo(".landing-media img", { scale: 1.1 }, { scale: 1, duration: 2.8, ease: "power2.out" });
       gsap.from(
         ".landing-credit, .landing-kana, .landing-brand, .landing-rule, .landing-lead, .landing-beats, .landing-actions",
-        {
-          y: 28,
-          opacity: 0,
-          duration: 0.85,
-          stagger: 0.1,
-          ease: "power3.out",
-          delay: 0.12,
-        },
+        { y: 28, opacity: 0, duration: 0.85, stagger: 0.1, ease: "power3.out", delay: 0.12 },
       );
     }, root);
 
@@ -107,14 +56,28 @@ export function LandingPage(props: { onSignIn: () => void }) {
       if (previousMode) document.documentElement.setAttribute("data-mode", previousMode);
       else document.documentElement.removeAttribute("data-mode");
     };
-  }, []);
+  }, [ready, root]);
 
-  return (
-    <main ref={root} className="landing">
+  const media = (
+    <>
       <div className={`landing-media ${hero.focus}`} aria-hidden="true">
         <img src={hero.src} alt="" />
       </div>
       <div className="landing-scrim" aria-hidden="true" />
+    </>
+  );
+
+  if (!ready) {
+    return (
+      <main className="landing landing--loading" aria-busy="true">
+        {media}
+      </main>
+    );
+  }
+
+  return (
+    <main ref={root} className="landing">
+      {media}
       <p className="landing-credit">
         Art by{" "}
         <a href={hero.href} target="_blank" rel="noreferrer">
@@ -152,6 +115,7 @@ export function LandingPage(props: { onSignIn: () => void }) {
           </a>
         </div>
       </div>
+      <LegalFooter />
     </main>
   );
 }

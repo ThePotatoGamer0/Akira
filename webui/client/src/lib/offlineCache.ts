@@ -57,14 +57,71 @@ export function clearCachedMe(): void {
   writeStore(store);
 }
 
+/**
+ * Everything Akira put on this device about the account that was signed in.
+ *
+ * Signing out and deleting an account both end a visit, so the last player's
+ * cards and profile should not be readable offline or offered by name when the
+ * next person opens the sign-in screen. The chosen hero art outlives this
+ * because it is a device setting the landing page needs before sign-in.
+ * Returns the theme key when it was taken, so the caller can put it back.
+ */
+export function clearDeviceAccount(): { theme: string | null } {
+  let theme: string | null = null;
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("akira.offline.")) localStorage.removeItem(key);
+      else if (key.startsWith("akira.collection.")) localStorage.removeItem(key);
+      else if (key === "akira-webui-theme") theme = localStorage.getItem(key);
+    }
+  } catch {
+    // Blocked storage: nothing was saved there to begin with.
+  }
+  clearCachedMe();
+  return { theme };
+}
+
+/**
+ * A GET the server can answer with auth. The profile read is cached separately
+ * by `rememberAccount`, because a 401 from it has to be told apart from a napping
+ * API: the first means signed out, the second means try again later.
+ */
 export function cacheableGet(path: string, init?: RequestInit): boolean {
   const method = (init?.method ?? "GET").toUpperCase();
   if (method !== "GET") return false;
   if (path.startsWith("/health")) return false;
-  if (path.startsWith("/auth/") && path.split("?")[0] !== "/auth/me") return false;
+  if (path.startsWith("/auth/")) return false;
   if (path.startsWith("/admin")) return false;
   if (path.startsWith("/channel")) return false;
   return true;
+}
+
+/** The profile read. It is cached, but with `rememberAccount` rather than `rememberGet`. */
+export function isProfileRead(path: string): boolean {
+  return path.split("?")[0] === "/auth/me";
+}
+
+/** Remember the profile, so a signed-in visit still has it when the API naps. */
+export function rememberAccount(body: string): void {
+  let me: Me;
+  try {
+    me = JSON.parse(body) as Me;
+  } catch {
+    return;
+  }
+  if (!me || typeof me !== "object" || typeof me.id !== "string") return;
+  const store = readStore();
+  store.me = me;
+  writeStore(store);
+}
+
+/**
+ * A 401 from the profile read means the server has no session for this browser.
+ * That is the end of the account on this device, so everything it left behind
+ * goes: a shared browser must never show the last player's cards back from cache.
+ */
+export function forgetAccountOnUnauthorized(): void {
+  clearDeviceAccount();
 }
 
 export function rememberGet(path: string, body: string): void {

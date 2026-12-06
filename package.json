@@ -1,6 +1,6 @@
 {
   "name": "akira",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "The Akira Discord bot.",
   "main": "index.js",
   "scripts": {
@@ -11,7 +11,7 @@
     "build": "prisma generate && node scripts/build.mjs",
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
     "generate": "tsx src/init/generator/index.ts",
-    "test": "node --import tsx --test packages/core/src/game/*.test.ts packages/core/src/renderer/*.test.ts packages/core/src/farm/*.test.ts packages/core/src/utils/*.test.ts src/bot/*.test.ts modules/discord-log-html/src/*.test.ts",
+    "test": "node --import tsx --test packages/core/src/game/*.test.ts packages/core/src/renderer/*.test.ts packages/core/src/farm/*.test.ts packages/core/src/utils/*.test.ts src/bot/*.test.ts modules/discord-log-html/src/*.test.ts webui/client/src/lib/*.test.ts",
     "farm": "tsx packages/core/src/farm/cli.ts",
     "icons": "tsx src/bot/icon-sync.ts",
     "portraits": "tsx scripts/fetch-portraits.ts",

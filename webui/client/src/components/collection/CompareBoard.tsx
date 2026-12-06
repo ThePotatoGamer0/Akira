@@ -3,28 +3,37 @@ import { CardOverlay } from "./CardOverlay.js";
 import { CollectionGrid } from "./CollectionGrid.js";
 import { MenuSelect } from "../MenuSelect.js";
 import { COLLECTION_ORDERS, type CollectionOrder } from "../../lib/collectionView.js";
-import { editCompare, setLinked, type CompareSide, type CompareState } from "../../lib/compareCollections.js";
+import {
+  editCompare,
+  otherPlayer,
+  setLinked,
+  wantQuery,
+  type CompareSide,
+  type CompareState,
+} from "../../lib/compareCollections.js";
 import type { CollectionCard, CollectionSlice, CollectionStudio, Me } from "../../types/index.js";
 
 const PAGE_SIZE = 24;
 
 type Player = { id: string; name: string };
 
-function slicePath(side: CompareSide, offset: number, limit: number): string {
+type Want = "1" | "owner" | null;
+
+function slicePath(side: CompareSide, want: Want, offset: number, limit: number): string {
   const params = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
     order: side.order,
   });
   if (side.q) params.set("q", side.q);
-  if (side.want) params.set("want", "1");
+  if (side.want && want) params.set("want", want);
   return `/collection/${side.userId}?${params.toString()}`;
 }
 
 function resultLine(slice: CollectionSlice | null, side: CompareSide): string {
   if (!slice) return "…";
   const noun = slice.total === 1 ? "card" : "cards";
-  if (side.want) return `${slice.total} wishlisted ${noun}`;
+  if (side.want) return `${slice.total} wanted ${noun}`;
   if (side.q) return `${slice.total} of ${slice.owned} ${noun}`;
   return `${slice.owned} ${noun}`;
 }
@@ -32,6 +41,9 @@ function resultLine(slice: CollectionSlice | null, side: CompareSide): string {
 function ComparePane(props: {
   side: "left" | "right";
   state: CompareSide;
+  /** Whose wishlist the Wished button reads: the other board's player. */
+  want: Want;
+  otherName: string;
   players: Player[];
   me: Me;
   studio: CollectionStudio;
@@ -39,7 +51,10 @@ function ComparePane(props: {
   liveRev?: number;
   onChange: (patch: Partial<CompareSide>) => void;
 }) {
-  const { side, state } = props;
+  const { side, state, want } = props;
+  // The button reads the other player's wishlist, so it is both meaningless and
+  // unanswerable when that is the binder already on screen.
+  const wantsBy = want && state.want ? want : null;
   const [cards, setCards] = useState<CollectionCard[]>([]);
   const [slice, setSlice] = useState<CollectionSlice | null>(null);
   const [draft, setDraft] = useState(state.q);
@@ -52,7 +67,7 @@ function ComparePane(props: {
   // A new player, search, or order starts at the first page on both sides when linked.
   useEffect(() => {
     setPage(0);
-  }, [state.userId, state.q, state.order, state.want]);
+  }, [state.userId, state.q, state.order, state.want, want, wantsBy]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -64,7 +79,7 @@ function ComparePane(props: {
 
   const load = useCallback(async () => {
     const ticket = ++epoch.current;
-    const res = await props.fetchApi(slicePath(state, page * PAGE_SIZE, PAGE_SIZE));
+    const res = await props.fetchApi(slicePath(state, wantsBy, page * PAGE_SIZE, PAGE_SIZE));
     if (ticket !== epoch.current) return;
     if (!res.ok) {
       setCards([]);
@@ -74,7 +89,7 @@ function ComparePane(props: {
     const json = (await res.json()) as CollectionSlice;
     setCards(json.cards);
     setSlice(json);
-  }, [props.fetchApi, state.userId, state.q, state.order, state.want, page]);
+  }, [props.fetchApi, state.userId, state.q, state.order, wantsBy, page]);
 
   useEffect(() => {
     void load();
@@ -121,18 +136,26 @@ function ComparePane(props: {
           options={COLLECTION_ORDERS.map((option) => ({ value: option.id, label: option.label }))}
           onChange={(order) => props.onChange({ order: order as CollectionOrder })}
         />
-        <button
-          type="button"
-          className={state.want ? "collection-tags compare-want" : "secondary collection-tags compare-want"}
-          aria-pressed={state.want}
-          title="Only cards whose character is on your wishlist"
-          onClick={() => props.onChange({ want: !state.want })}
-        >
-          Wished
-        </button>
+        {want ? (
+          <button
+            type="button"
+            className={state.want ? "collection-tags compare-want" : "secondary collection-tags compare-want"}
+            aria-pressed={state.want}
+            title={`Only cards whose character is on ${props.otherName}'s wishlist`}
+            onClick={() => props.onChange({ want: !state.want })}
+          >
+            Wished
+          </button>
+        ) : null}
       </div>
       {slice && slice.total === 0 && !state.q && !state.want ? (
         <p className="webui-muted collection-pending">No cards yet.</p>
+      ) : slice && slice.total === 0 && wantsBy ? (
+        <p className="webui-muted collection-pending">
+          {wantsBy === "1"
+            ? `Nothing here is on ${props.otherName}'s wishlist.`
+            : `Nothing here is on your wishlist.`}
+        </p>
       ) : (
         <CollectionGrid
           cards={cards}
@@ -219,6 +242,10 @@ export function CompareBoard(props: {
           <ComparePane
             side="left"
             state={props.state.left}
+            want={wantQuery(props.state, "left", props.me.id)}
+            otherName={
+              props.players.find((player) => player.id === otherPlayer(props.state, "left"))?.name ?? "that player"
+            }
             players={props.players}
             me={props.me}
             studio={props.studio}
@@ -229,6 +256,10 @@ export function CompareBoard(props: {
           <ComparePane
             side="right"
             state={props.state.right}
+            want={wantQuery(props.state, "right", props.me.id)}
+            otherName={
+              props.players.find((player) => player.id === otherPlayer(props.state, "right"))?.name ?? "that player"
+            }
             players={props.players}
             me={props.me}
             studio={props.studio}

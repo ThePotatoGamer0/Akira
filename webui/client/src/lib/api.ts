@@ -1,7 +1,10 @@
 import {
   cacheableGet,
   cachedJsonResponse,
+  forgetAccountOnUnauthorized,
+  isProfileRead,
   nappingMutationResponse,
+  rememberAccount,
   rememberGet,
   readCachedGet,
   shouldUseCache,
@@ -66,6 +69,14 @@ export async function apiFetch(
       headers,
       credentials: activityToken ? "omit" : "include",
     });
+    // The server answered and said there is no session: this device is signed
+    // out, so the last player's cached profile and pages go with it. A Discord
+    // Activity token is the host's own session and is not this device's login.
+    if (res.status === 401 && !activityToken) forgetAccountOnUnauthorized();
+    // A response served from the cache carries a past profile, never a new one.
+    if (res.ok && !res.headers.has("X-Akira-Cache") && isProfileRead(path)) {
+      rememberAccount(await res.clone().text());
+    }
     if (res.ok && cacheableGet(path, init)) {
       const text = await res.clone().text();
       rememberGet(path, text);

@@ -9,7 +9,7 @@ import {
 } from "../utils/discord-activity.js";
 import { createVerificationCode, consumeVerificationCode } from "../utils/verificationCodes.js";
 import { sendVerificationDm } from "../utils/notify-bot.js";
-import { userIsAdmin } from "../host.js";
+import { userIsAdmin, HOST_DISCORD_ID } from "../host.js";
 import { seriesTitleStyle } from "@akira/core/game/series-meta.js";
 import { akiraAddressName, sanitizePreferredName } from "../utils/akira-address-name.js";
 
@@ -235,6 +235,56 @@ authRouter.post("/activity", async (req, res) => {
 authRouter.get("/me", authMiddleware, async (req, res) => {
   const u = req.user!;
   res.json(serializeMe(u));
+});
+
+/**
+ * Forget the browser, keep the player.
+ *
+ * Only the session goes: the next visit to the WebUI asks for a Discord code
+ * again. The account, cards, and bits are untouched.
+ */
+authRouter.post("/logout", authMiddleware, (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      res.status(500).json({ error: "Akira couldn't close that session." });
+      return;
+    }
+    res.clearCookie("akira.sid", { path: "/" });
+    res.json({ ok: true });
+  });
+});
+
+/**
+ * Delete the account the request is signed in as.
+ *
+ * Needs the Discord handle typed out, so a stray click cannot do it. Taking the
+ * user row with it cascades the things that only existed for that player —
+ * their cards go back to the pool, their offers and tags go with them. The one
+ * record that cannot go is the host, or there would be no admin left.
+ */
+authRouter.delete("/me", authMiddleware, async (req, res) => {
+  const typed = typeof req.body?.username === "string" ? normalizeUsername(req.body.username) : "";
+  const u = req.user!;
+  const handle = normalizeUsername(u.discordUsername ?? "");
+  if (!handle || typed !== handle) {
+    res.status(400).json({ error: "Type your Discord handle to confirm." });
+    return;
+  }
+  if (u.discordId === HOST_DISCORD_ID) {
+    res.status(400).json({ error: "Akira won't delete the host account from the WebUI." });
+    return;
+  }
+  try {
+    await prisma.user.delete({ where: { id: u.id } });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Akira couldn't delete the account. Try again, or ask in Discord." });
+    return;
+  }
+  req.session.destroy(() => {
+    res.clearCookie("akira.sid", { path: "/" });
+    res.json({ ok: true });
+  });
 });
 
 authRouter.patch("/me", authMiddleware, async (req, res) => {
