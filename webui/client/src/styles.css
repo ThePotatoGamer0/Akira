@@ -5062,9 +5062,14 @@ html.landing-lock body {
   color: rgba(244, 239, 255, 0.55);
 }
 
-/* The credit already owns the bottom-right corner, so it steps up one line. */
-.landing > .landing-credit:has(~ .legal-footer) {
-  bottom: max(2.4rem, calc(env(safe-area-inset-bottom) + 1.85rem));
+/* The credit already owns the bottom-right corner, so it steps up one line.
+   Only where that corner layout applies: on a phone the credit moves to the
+   top-left, and a bottom here as well would stretch it over the whole page
+   and let it swallow taps meant for the sign-in button. */
+@media (min-width: 701px) {
+  .landing > .landing-credit:has(~ .legal-footer) {
+    bottom: max(2.4rem, calc(env(safe-area-inset-bottom) + 1.85rem));
+  }
 }
 
 /* A page too short to fill the window still keeps the legal strip at the bottom,
@@ -5561,6 +5566,9 @@ html.landing-lock body {
   right: max(1.25rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
   z-index: 2;
+  /* Only the artist link is a control. The line itself must never sit over the
+     copy and eat taps, whatever box the layout gives it. */
+  pointer-events: none;
   margin: 0;
   font-size: 0.78rem;
   font-weight: 500;
@@ -5570,6 +5578,7 @@ html.landing-lock body {
 }
 
 .landing-credit a {
+  pointer-events: auto;
   color: rgba(244, 239, 255, 0.82);
   font-weight: 600;
   text-decoration: none;
