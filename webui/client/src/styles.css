@@ -5573,7 +5573,8 @@ html.landing-lock body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center center;
+  /* No object-position here: it would win over the shared `hero-crop--*` rules
+     above, which set the crop point for both plates. Initial is centre anyway. */
   display: block;
   transform-origin: center 40%;
   animation: hero-push 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
