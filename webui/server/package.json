@@ -1,6 +1,6 @@
 {
   "name": "akira-webui-server",
-  "version": "1.5.2-hotfix2",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@akira/core": "*",
+    "@simplewebauthn/server": "^14.2.0",
     "bcryptjs": "^3.0.2",
-    "better-sqlite3": "^12.8.0",
     "cors": "^2.8.5",
     "dotenv": "^17.3.1",
     "express": "^5.1.0",

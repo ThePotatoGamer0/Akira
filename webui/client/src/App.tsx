@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth.js";
 import { ApiDownScreen } from "./components/auth/ApiDownScreen.js";
 import { ReadOnlyBanner } from "./components/ReadOnlyBanner.js";
 import { LandingPage } from "./components/auth/LandingPage.js";
-import { LoginScreen } from "./components/auth/LoginScreen.js";
-import { VerifyScreen } from "./components/auth/VerifyScreen.js";
-import { SetPasswordScreen } from "./components/auth/SetPasswordScreen.js";
+import { LoginPage } from "./pages/auth/LoginPage.js";
+import { UsernamePage } from "./pages/auth/UsernamePage.js";
+import { DmVerifyPage } from "./pages/auth/DmVerifyPage.js";
+import { safeNext } from "./lib/authRoutes.js";
+import { AuthLayout } from "./pages/auth/AuthLayout.js";
 import { WebUiShell } from "./components/WebUiShell.js";
 import { Home } from "./pages/Home.js";
 import { CatalogPage } from "./pages/Catalog.js";
@@ -15,15 +17,16 @@ import { EconomyPage } from "./pages/Economy.js";
 import { StatsPage } from "./pages/Stats.js";
 import { AdminPage } from "./pages/Admin.js";
 import { CooldownClock } from "./components/CooldownClock.js";
-import { SettingsPage } from "./pages/Settings.js";
+import { SettingsLayout, SettingsIndex } from "./pages/settings/SettingsLayout.js";
+import { AppearanceSettings } from "./pages/settings/AppearanceSettings.js";
+import { CollectionSettings } from "./pages/settings/CollectionSettings.js";
+import { RemindersSettings } from "./pages/settings/RemindersSettings.js";
+import { AccountSettings } from "./pages/settings/AccountSettings.js";
 import { ChannelPage } from "./pages/Channel.js";
 import { AboutPage } from "./pages/About.js";
 import { LegalFooter } from "./lib/legalLinks.js";
-import { chromeLayout, type ChromeLayout } from "./lib/chromeLayout.js";
 import { clearDeviceAccount } from "./lib/offlineCache.js";
 import "./styles.css";
-
-type AuthView = "landing" | "login" | "verify" | "setpass";
 
 /** Where a finished sign-out leaves the message for the landing it reloads into. */
 const SIGN_OUT_NOTE_KEY = "akira.signed-out";
@@ -64,9 +67,7 @@ function Landing(props: { onSignIn: () => void; note: SignOutState | null }) {
 export function App() {
   const auth = useAuth();
   const location = useLocation();
-  const [authView, setAuthView] = useState<AuthView>("landing");
-  const [authUsername, setAuthUsername] = useState("");
-  const [chrome, setChrome] = useState<ChromeLayout>(chromeLayout);
+  const navigate = useNavigate();
   const [signOutNote, setSignOutNote] = useState<SignOutState | null>(null);
 
   /**
@@ -120,7 +121,6 @@ export function App() {
   const compact = auth.activityLayout === "pip" || auth.activityLayout === "grid";
   const pokeConnection = useCallback(() => auth.checkConnection({ quiet: true }), [auth.checkConnection]);
   const readOnly = !auth.apiUp && Boolean(auth.me);
-  const rail = chrome === "rail";
 
   useEffect(() => {
     if (!readOnly) return;
@@ -190,70 +190,45 @@ export function App() {
     );
   }
 
-  if (!auth.isDiscordActivity && !auth.me) {
-    const fetchBrowser = auth.fetchApi;
+  if (!auth.isDiscordActivity) {
+    const isAuthRoute = location.pathname === "/login" || location.pathname.startsWith("/login/");
+    const next = safeNext(new URLSearchParams(location.search).get("next"));
+    const standalone = window.matchMedia("(display-mode: standalone)").matches;
 
-    // Marketing landing does not need the API. Login / verify still do.
-    if (authView === "landing") {
-      return <Landing onSignIn={() => setAuthView("login")} note={signOutNote} />;
-    }
+    if (auth.me && isAuthRoute) return <Navigate to={next} replace />;
 
-    if (!auth.apiUp) {
-      return (
-        <WebUiShell roomy>
-          <div className="webui-auth-stack">
+    if (isAuthRoute) {
+      if (!auth.apiUp) {
+        return (
+          <AuthLayout cardId="auth-down-title">
+            <h1 id="auth-down-title" className="auth-title">
+              Akira is <span className="gradient-text">napping</span>
+            </h1>
             <ApiDownScreen onRetry={pokeConnection} />
-            <button type="button" className="secondary" onClick={() => setAuthView("landing")}>
+            <button type="button" className="auth-secondary" onClick={() => navigate("/")}>
               Back
             </button>
-          </div>
-        </WebUiShell>
+          </AuthLayout>
+        );
+      }
+      return (
+        <Routes>
+          <Route path="/login" element={<LoginPage auth={auth} next={next} />} />
+          <Route path="/login/username" element={<UsernamePage auth={auth} next={next} />} />
+          <Route path="/login/dmverify" element={<DmVerifyPage auth={auth} next={next} />} />
+          <Route path="/login/*" element={<Navigate to="/login" replace />} />
+        </Routes>
       );
     }
 
-    if (authView === "verify") {
-      return (
-        <WebUiShell roomy>
-          <div className="webui-auth-stack">
-            <VerifyScreen
-              username={authUsername}
-              onUsernameChange={setAuthUsername}
-              fetchApi={fetchBrowser}
-              onVerified={(needs) => {
-                if (needs) setAuthView("setpass");
-                else void auth.refreshMe();
-              }}
-            />
-            <button type="button" className="secondary" onClick={() => setAuthView("login")}>
-              Back to login
-            </button>
-          </div>
-        </WebUiShell>
-      );
+    if (!auth.me) {
+      if (location.pathname === "/") {
+        if (standalone) return <Navigate to="/login" replace />;
+        return <Landing onSignIn={() => navigate("/login")} note={signOutNote} />;
+      }
+      const target = `${location.pathname}${location.search}`;
+      return <Navigate to={`/login?next=${encodeURIComponent(target)}`} replace />;
     }
-    if (authView === "setpass") {
-      return (
-        <WebUiShell roomy>
-          <SetPasswordScreen fetchApi={fetchBrowser} onDone={() => void auth.refreshMe()} />
-        </WebUiShell>
-      );
-    }
-    return (
-      <WebUiShell roomy>
-        <div className="webui-auth-stack">
-          <LoginScreen
-            username={authUsername}
-            onUsernameChange={setAuthUsername}
-            fetchApi={fetchBrowser}
-            onLoggedIn={() => void auth.refreshMe()}
-            onNeedVerify={() => setAuthView("verify")}
-          />
-          <button type="button" className="secondary" onClick={() => setAuthView("landing")}>
-            Back
-          </button>
-        </div>
-      </WebUiShell>
-    );
   }
 
   if (!auth.me) {
@@ -267,7 +242,7 @@ export function App() {
   const me = auth.me;
 
   return (
-    <WebUiShell rail={rail}>
+    <WebUiShell>
       <CooldownClock fetchApi={auth.fetchApi} />      <div className="webui-chrome">
         <header className="webui-header">
           <div className="webui-mark">
@@ -276,15 +251,21 @@ export function App() {
               <span className="gradient-text">Akira</span>
             </div>
           </div>
-          <div className="webui-badge">
-            Signed in · {me.displayName}
+          <NavLink
+            to="/settings/account"
+            className={({ isActive }) => `webui-badge${isActive ? " active" : ""}`}
+          >
+            <span className="webui-badge-avatar" aria-hidden="true">
+              {me.avatarUrl ? <img src={me.avatarUrl} alt="" /> : (me.displayName || "A").slice(0, 1).toUpperCase()}
+            </span>
+            {me.displayName}
             {me.isAdmin ? (
               <>
                 {" "}
                 · <strong>Admin</strong>
               </>
             ) : null}
-          </div>
+          </NavLink>
         </header>
         <nav className="webui-nav">
           <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
@@ -368,20 +349,46 @@ export function App() {
             <Route path="/stats" element={<StatsPage me={me} fetchApi={auth.fetchApi} liveRev={auth.liveRev} />} />
             <Route path="/leaderboard" element={<Navigate to="/stats" replace />} />
             <Route path="/personalise" element={<Navigate to="/settings" replace />} />
-            <Route
-              path="/settings"
-              element={
-                <SettingsPage
-                  me={me}
-                  fetchApi={auth.fetchApi}
-                  readOnly={readOnly}
-                  chrome={chrome}
-                  onChromeChange={setChrome}
-                  onSaved={() => void auth.refreshMe()}
-                  onEndSession={endSession}
-                />
-              }
-            />
+            <Route path="/settings" element={<SettingsLayout />}>
+              <Route index element={<SettingsIndex />} />
+              <Route
+                path="appearance"
+                element={
+                  <AppearanceSettings
+                    me={me}
+                    fetchApi={auth.fetchApi}
+                    readOnly={readOnly}
+                    onSaved={() => void auth.refreshMe()}
+                  />
+                }
+              />
+              <Route
+                path="collection"
+                element={
+                  <CollectionSettings
+                    me={me}
+                    fetchApi={auth.fetchApi}
+                    readOnly={readOnly}
+                    onSaved={() => void auth.refreshMe()}
+                  />
+                }
+              />
+              <Route path="reminders" element={<RemindersSettings fetchApi={auth.fetchApi} readOnly={readOnly} />} />
+              <Route
+                path="account"
+                element={
+                  <AccountSettings
+                    me={me}
+                    fetchApi={auth.fetchApi}
+                    readOnly={readOnly}
+                    isDiscordActivity={auth.isDiscordActivity}
+                    onSaved={() => void auth.refreshMe()}
+                    onEndSession={endSession}
+                  />
+                }
+              />
+              <Route path="*" element={<Navigate to="/settings" replace />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Clock } from "lucide-react";
 import {
   TIMER_KEYS,
   clearUnready,
@@ -161,17 +162,7 @@ export function CooldownClock(props: {
           aria-expanded={open}
           onClick={toggle}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path
-              d="M12 7v5l3.2 2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Clock size={22} aria-hidden="true" />
           {anyReady ? <span className="notice-count cooldown-ready" aria-hidden="true" /> : null}
         </button>
         {open ? (

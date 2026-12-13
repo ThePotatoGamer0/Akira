@@ -1,6 +1,7 @@
 import http from "node:http";
 import { URL } from "node:url";
 import type { Client } from "discord.js";
+import { prisma } from "@akira/core/db/client.js";
 import { WebSocketServer } from "ws";
 import type { CooldownType } from "@akira/core/generated/prisma/client.js";
 import { readComposerAssets, readComposerPermissions } from "./composer-assets.js";
@@ -46,6 +47,13 @@ export function startInternalApi(bot: Client): void {
       const auth = req.headers["authorization"];
       if (auth !== `Bearer ${secret}`) {
         res.writeHead(401).end("unauthorized");
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/internal/health") {
+        await prisma.$queryRawUnsafe("SELECT 1");
+        res
+          .writeHead(200, { "Content-Type": "application/json" })
+          .end(JSON.stringify({ ok: true, ready: bot.isReady(), user: bot.user?.tag ?? null }));
         return;
       }
       if (req.method === "GET" && url.pathname === "/internal/drop-log") {
@@ -216,6 +224,6 @@ export function startInternalApi(bot: Client): void {
   });
 
   server.listen(port, "0.0.0.0", () => {
-    console.log(`Akira internal API listening on ${port} (dm-verify, queue-reminder, drop-log, channel-message, channel-action)`);
+    console.log(`Akira internal API listening on ${port} (health, dm-verify, queue-reminder, drop-log, channel-message, channel-action)`);
   });
 }

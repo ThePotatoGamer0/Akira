@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { DIR_ASSETS_CARDS, DIR_INPUT_CHARACTERS, cardCacheDir } from "@akira/core/utils/paths.js";
@@ -6,9 +7,36 @@ import { displaySeriesName } from "@akira/core/game/series-meta.js";
 import { writeJournal } from "./journal.js";
 import type { CharacterJsonData } from "../generator/index.js";
 
+/** Changes exactly when a character.json changes, so a restart does not rewrite the whole catalog. */
+function catalogHash(): string {
+  const hash = createHash("sha256");
+  if (!fs.existsSync(DIR_INPUT_CHARACTERS)) return hash.digest("hex");
+  for (const seriesSlug of fs.readdirSync(DIR_INPUT_CHARACTERS).sort()) {
+    const seriesDir = path.join(DIR_INPUT_CHARACTERS, seriesSlug);
+    if (!fs.statSync(seriesDir).isDirectory()) continue;
+    for (const characterSlug of fs.readdirSync(seriesDir).sort()) {
+      const charDir = path.join(seriesDir, characterSlug);
+      if (!fs.statSync(charDir).isDirectory()) continue;
+      const jsonPath = path.join(charDir, "character.json");
+      if (!fs.existsSync(jsonPath)) continue;
+      hash.update(`${seriesSlug}/${characterSlug}\0`);
+      hash.update(fs.readFileSync(jsonPath));
+      hash.update("\0");
+    }
+  }
+  return hash.digest("hex");
+}
+
 export async function seedCatalog(): Promise<void> {
   if (!fs.existsSync(DIR_INPUT_CHARACTERS)) return;
+  const hash = catalogHash();
+  const previous = await prisma.appMeta.findUnique({ where: { key: "catalogHash" } });
+  if (previous?.value === hash) {
+    console.log("Catalog unchanged; skipping seed.");
+    return;
+  }
 
+  let failures = 0;
   for (const seriesSlug of fs.readdirSync(DIR_INPUT_CHARACTERS)) {
     const seriesDir = path.join(DIR_INPUT_CHARACTERS, seriesSlug);
     if (!fs.statSync(seriesDir).isDirectory()) continue;
@@ -74,12 +102,22 @@ export async function seedCatalog(): Promise<void> {
           });
         }
       } catch (err) {
+        failures += 1;
         console.error(`Failed to seed catalog from configuration file at ${jsonPath}:`, err);
       }
     }
   }
 
   await syncCatalog();
+  if (failures === 0) {
+    await prisma.appMeta.upsert({
+      where: { key: "catalogHash" },
+      create: { key: "catalogHash", value: hash },
+      update: { value: hash },
+    });
+  } else {
+    console.warn(`Catalog hash not saved because ${failures} character file(s) failed.`);
+  }
 }
 
 /**

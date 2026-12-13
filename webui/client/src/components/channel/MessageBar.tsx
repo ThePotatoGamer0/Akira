@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Calendar, Check, ChevronDown, ChevronUp, Plus, Smile, Sticker, X } from "lucide-react";
 import { discordEmojiUrl } from "../../../../../modules/discord-log-html/src/emoji.js";
+import { useToast } from "../Toast.js";
 
 type FetchApi = (path: string, init?: RequestInit) => Promise<Response>;
 type Panel = "stamp" | "emoji" | "gif" | "sticker" | null;
@@ -92,51 +94,23 @@ function localInputValue(date: Date): string {
 }
 
 function IconPlus() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <Plus size={22} aria-hidden="true" />;
 }
 
 function IconCalendar() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M8 3.5v3M16 3.5v3M4 10h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
+  return <Calendar size={22} aria-hidden="true" />;
 }
 
 function IconSticker() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path d="M6 4.5h8.2L19.5 9.8V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V6A1.5 1.5 0 0 1 6 4.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M14 4.8V9.5h4.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <circle cx="10" cy="13" r="0.8" fill="currentColor" />
-      <circle cx="14.2" cy="13" r="0.8" fill="currentColor" />
-      <path d="M9.4 15.6c.7.8 1.6 1.2 2.7 1.2s2-.4 2.7-1.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
+  return <Sticker size={22} aria-hidden="true" />;
 }
 
 function IconEmoji() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="9.2" cy="10.2" r="0.9" fill="currentColor" />
-      <circle cx="14.8" cy="10.2" r="0.9" fill="currentColor" />
-      <path d="M8.8 13.6c.8 1.3 1.9 2 3.2 2s2.4-.7 3.2-2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
+  return <Smile size={22} aria-hidden="true" />;
 }
 
 function IconClose() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <X size={18} aria-hidden="true" />;
 }
 
 type MentionPlayer = { id: string; name: string };
@@ -226,7 +200,7 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
   const [gifs, setGifs] = useState<GifHit[]>([]);
   const [gifNote, setGifNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+  const toast = useToast();
   const [players, setPlayers] = useState<MentionPlayer[]>([]);
   const [playersLoaded, setPlayersLoaded] = useState(false);
   const [mention, setMention] = useState<MentionQuery | null>(null);
@@ -426,11 +400,10 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
     if (sending || timedOutUntil > Date.now()) return;
     if (!draft.trim() && files.length === 0) return;
     if (files.some((item) => item.kind === "file" && item.file.size > 8 * 1024 * 1024)) {
-      setSendError("Akira can take files up to 8 MB.");
+      toast("Akira can take files up to 8 MB.", "error");
       return;
     }
     setSending(true);
-    setSendError(null);
     try {
       const uploads = await Promise.all(
         files.filter((item) => item.kind === "file").map(async (item) => ({
@@ -450,7 +423,7 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
       });
       if (!res.ok) {
         const json = (await res.json().catch(() => null)) as { error?: string } | null;
-        setSendError(json?.error ?? "Akira couldn't send that.");
+        toast(json?.error ?? "Akira couldn't send that.", "error");
         setSending(false);
         return;
       }
@@ -462,7 +435,7 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
       setPanel(null);
       setSending(false);
     } catch {
-      setSendError("Akira couldn't send that.");
+      toast("Akira couldn't send that.", "error");
       setSending(false);
     }
   }
@@ -504,7 +477,6 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
           })}
         </div>
       ) : null}
-      {sendError ? <p className="composer-error">{sendError}</p> : null}
       <div className="composer-row">
         {canAttach ? (
           <label className="composer-plus" htmlFor={fileId} aria-label="Upload a file">
@@ -772,7 +744,7 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
               <button id="stamp-format" type="button" aria-expanded={formatOpen} onClick={() => setFormatOpen((open) => !open)}>
                 <span>{formatStamp(when, style)}</span>
                 <span className="stamp-chevron" aria-hidden="true">
-                  {formatOpen ? "⌃" : "⌄"}
+                  {formatOpen ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                 </span>
               </button>
               {formatOpen ? (
@@ -789,7 +761,7 @@ export function MessageBar(props: { channelName: string; fetchApi: FetchApi }) {
                         }}
                       >
                         <span>{formatStamp(when, item)}</span>
-                        {item === style ? <span className="stamp-check" aria-hidden="true">✓</span> : null}
+                        {item === style ? <span className="stamp-check" aria-hidden="true"><Check size={14} /></span> : null}
                       </button>
                     </li>
                   ))}

@@ -7,6 +7,29 @@ datasource db {
   provider = "sqlite"
 }
 
+model AppMeta {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+/** WebUI login cookies. Mapped to the old sessions.db table so existing logins can be imported. */
+model WebSession {
+  sid              String    @id
+  sess             String
+  expired          BigInt
+  /** Indexed copy of sess.userId so the account page can list a player's sessions. */
+  userId           String?
+  userAgent        String?
+  ip               String?
+  sessionStartedAt DateTime?
+  lastSeenAt       DateTime?
+
+  @@map("sessions")
+  @@index([expired])
+  @@index([userId])
+}
+
 enum CardQuality {
   COMMON
   UNCOMMON
@@ -131,6 +154,24 @@ model User {
   buffs               Buff[]
   prestigeBuffs       PrestigeBuff[]
   outageClaims        OutageClaim[]
+  passkeys            WebAuthnCredential[]
+}
+
+model WebAuthnCredential {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String?
+  aaguid       String?
+  backedUp     Boolean   @default(false)
+  name         String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
 }
 
 /** A card or edition whose input/ entry was deleted. Claimed copies stay owned; unclaimed ones went with it. */

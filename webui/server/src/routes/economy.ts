@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { GameError } from "@akira/core/game/errors.js";
-import { readTimers } from "@akira/core/game/economy.js";
+import { claimDaily, readTimers } from "@akira/core/game/economy.js";
 import { claimMilestone, economySnapshot, giveToPool, prestigeCycle, buyShopBuff } from "@akira/core/game/live-buffs.js";
 import { authMiddleware } from "../middleware/auth.js";
 
@@ -45,6 +45,16 @@ economyRouter.get("/cooldowns", authMiddleware, async (req, res) => {
       daily: timers.dailyMs <= 0,
     },
   });
+});
+
+economyRouter.post("/daily", authMiddleware, async (req, res) => {
+  try {
+    const name = req.user!.discordUsername ?? req.user!.discordId;
+    const claimed = await claimDaily(req.user!.discordId, name);
+    res.json({ ok: true, ...claimed });
+  } catch (err) {
+    fail(res, err);
+  }
 });
 
 economyRouter.get("/status", authMiddleware, async (req, res) => {

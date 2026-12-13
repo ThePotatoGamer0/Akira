@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { TagMark } from "../marks.js";
+import { useToast } from "../Toast.js";
 import type { CollectionStudio } from "../../types/index.js";
 
 export function TagMenu(props: {
@@ -10,11 +11,11 @@ export function TagMenu(props: {
   onClose: () => void;
   onChanged: () => Promise<void>;
 }) {
+  const toast = useToast();
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,7 +37,6 @@ export function TagMenu(props: {
 
   async function createTag() {
     setBusy("create");
-    setError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.userId}/tags`, {
         method: "POST",
@@ -45,14 +45,14 @@ export function TagMenu(props: {
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't create that tag.");
+        toast(json.error ?? "Akira couldn't create that tag.", "error");
         return;
       }
       setName("");
       setEmoji("");
       await props.onChanged();
     } catch {
-      setError("Akira couldn't create that tag.");
+      toast("Akira couldn't create that tag.", "error");
     } finally {
       setBusy(null);
     }
@@ -60,20 +60,19 @@ export function TagMenu(props: {
 
   async function deleteTag(tagName: string) {
     setBusy(tagName);
-    setError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.userId}/tags/${encodeURIComponent(tagName)}`, {
         method: "DELETE",
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't delete that tag.");
+        toast(json.error ?? "Akira couldn't delete that tag.", "error");
         return;
       }
       setPending(null);
       await props.onChanged();
     } catch {
-      setError("Akira couldn't delete that tag.");
+      toast("Akira couldn't delete that tag.", "error");
     } finally {
       setBusy(null);
     }
@@ -146,13 +145,7 @@ export function TagMenu(props: {
           <button type="submit" disabled={busy !== null || !name.trim() || !emoji.trim()}>
             {busy === "create" ? "Creating…" : "Create tag"}
           </button>
-        </form>
-        {error ? (
-          <p className="card-overlay__error" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
+        </form>      </div>
     </div>,
     document.body,
   );

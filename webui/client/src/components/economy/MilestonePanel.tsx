@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useToast } from "../Toast.js";
 
 type MilestoneRow = {
   step: number;
@@ -173,8 +174,8 @@ export function CyclePanel(props: {
   onChange?: () => void;
   onSettled?: (state: "ok" | "down") => void;
 }) {
+  const toast = useToast();
   const [status, setStatus] = useState<Status | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   async function load() {
@@ -192,28 +193,26 @@ export function CyclePanel(props: {
   }, [props.fetchApi, props.bits, props.liveRev]);
 
   async function claim() {
-    setMsg(null);
     const res = await props.fetchApi("/economy/milestone/claim", { method: "POST" });
     const body = (await res.json()) as { error?: string; payout?: number };
     if (!res.ok) {
-      setMsg(body.error ?? "Could not claim");
+      toast(body.error ?? "Could not claim", "error");
       return;
     }
-    setMsg(`Claimed. ${body.payout?.toLocaleString() ?? ""} bits paid.`);
+    toast(`Claimed. ${body.payout?.toLocaleString() ?? ""} bits paid.`, "success");
     await load();
     props.onChange?.();
   }
 
   async function prestige() {
-    setMsg(null);
     const res = await props.fetchApi("/economy/prestige", { method: "POST" });
     const body = (await res.json()) as { error?: string; prestigeLevel?: number };
     if (!res.ok) {
-      setMsg(body.error ?? "Could not prestige");
+      toast(body.error ?? "Could not prestige", "error");
       return;
     }
     setConfirming(false);
-    setMsg(`Prestige ${body.prestigeLevel}. The bar is back at the start.`);
+    toast(`Prestige ${body.prestigeLevel}. The bar is back at the start.`, "success");
     await load();
     props.onChange?.();
   }
@@ -273,7 +272,6 @@ export function CyclePanel(props: {
         <h3>Buffs</h3>
         {anyBuff ? <BuffBoard status={status} effectHome={effectHome} /> : <p>No buffs are on you right now.</p>}
       </div>
-      {msg ? <p>{msg}</p> : null}
     </>
   );
 }

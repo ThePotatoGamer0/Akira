@@ -1,5 +1,12 @@
-import { Router, type Response } from "express";
+import { createHash } from "node:crypto";
+import { Router, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+} from "@simplewebauthn/server";
 import { prisma } from "../db/client.js";
 import { authMiddleware, normalizeUsername } from "../middleware/auth.js";
 import {
@@ -9,12 +16,22 @@ import {
 } from "../utils/discord-activity.js";
 import { createVerificationCode, consumeVerificationCode } from "../utils/verificationCodes.js";
 import { sendVerificationDm } from "../utils/notify-bot.js";
+import { checkRateLimit } from "../utils/rateLimit.js";
+import { webauthnConfig } from "../utils/webauthn.js";
+import { deviceLabel } from "../utils/device-label.js";
 import { userIsAdmin, HOST_DISCORD_ID } from "../host.js";
 import { seriesTitleStyle } from "@akira/core/game/series-meta.js";
+import { discordAvatarUrl } from "@akira/core/utils/discord-avatar.js";
 import { akiraAddressName, sanitizePreferredName } from "../utils/akira-address-name.js";
 
 const COLLECTION_ORDERS = new Set(["auto", "character", "series", "quality", "tag", "recent"]);
 const SERIES_TITLES = new Set(["romaji", "english"]);
+const CHALLENGE_MS = 5 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+type AuthenticationResponse = Parameters<typeof verifyAuthenticationResponse>[0]["response"];
+type RegistrationResponse = Parameters<typeof verifyRegistrationResponse>[0]["response"];
 
 export const authRouter = Router();
 
@@ -32,6 +49,8 @@ function serializeMe(u: {
   milestoneProgress: number;
   passiveBitsBonus: number;
   isAdmin: boolean;
+  passwordHash: string | null;
+  discordAvatar: string | null;
 }) {
   return {
     id: u.id,
@@ -48,6 +67,8 @@ function serializeMe(u: {
     milestoneProgress: u.milestoneProgress,
     passiveBitsBonus: u.passiveBitsBonus,
     isAdmin: userIsAdmin(u),
+    hasPassword: Boolean(u.passwordHash),
+    avatarUrl: discordAvatarUrl(u.discordId, u.discordAvatar),
   };
 }
 
@@ -56,6 +77,157 @@ function activityForbidden(res: Response): void {
     error: "That step is for the browser WebUI - you're already signed in with Discord here.",
   });
 }
+
+function clientIp(req: Request): string {
+  return req.ip ?? req.socket.remoteAddress ?? "unknown";
+}
+
+function rateLimited(res: Response): void {
+  res.status(429).json({
+    error: "Akira needs a minute. Try again shortly.",
+    code: "rate_limited",
+  });
+}
+
+function passkeyConfig(res: Response) {
+  const config = webauthnConfig();
+  if (!config) {
+    res.status(503).json({
+      error: "Passkeys aren't set up on this server yet.",
+      code: "passkey_unavailable",
+    });
+    return null;
+  }
+  return config;
+}
+
+function requireTier2(req: Request, res: Response): boolean {
+  if (!req.session.userId || (req.session.assurance ?? 0) < 2) {
+    res.status(403).json({
+      error: "Verify with Discord first.",
+      code: "assurance_required",
+    });
+    return false;
+  }
+  return true;
+}
+
+function rememberChallenge(req: Request, challenge: string, type: "login" | "register"): void {
+  req.session.webauthnChallenge = { challenge, type, expiresAt: Date.now() + CHALLENGE_MS };
+}
+
+function takeChallenge(req: Request, type: "login" | "register"): string | null {
+  const stored = req.session.webauthnChallenge;
+  delete req.session.webauthnChallenge;
+  if (!stored || stored.type !== type || Date.now() > stored.expiresAt) return null;
+  return stored.challenge;
+}
+
+function regenerate(req: Request): Promise<void> {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((err) => (err ? reject(err) : resolve()));
+  });
+}
+
+async function establishSession(
+  req: Request,
+  user: { id: string },
+  method: "password" | "passkey" | "discord_dm",
+): Promise<void> {
+  await regenerate(req);
+  const now = Date.now();
+  req.session.userId = user.id;
+  req.session.authMethod = method;
+  req.session.assurance = method === "password" ? 1 : 2;
+  req.session.assuredAt = now;
+  req.session.createdAt = now;
+  req.session.sessionStartedAt = now;
+  req.session.lastSeenAt = now;
+  const userAgent = req.headers["user-agent"];
+  if (typeof userAgent === "string") req.session.userAgent = userAgent.slice(0, 512);
+  if (typeof req.ip === "string") req.session.ip = req.ip;
+}
+
+
+function publicSessionId(sid: string): string {
+  return createHash("sha256").update(sid).digest("hex").slice(0, 16);
+}
+
+function sessionData(sess: string): Record<string, unknown> {
+  try {
+    const data = JSON.parse(sess) as unknown;
+    return data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function dateFrom(value: unknown): Date | null {
+  return typeof value === "number" && Number.isFinite(value) ? new Date(value) : null;
+}
+
+function transportsOf(value: string | null): string[] | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function passkeyView(row: {
+  id: string;
+  name: string | null;
+  createdAt: Date;
+  lastUsedAt: Date | null;
+  backedUp: boolean;
+  transports: string | null;
+}) {
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.createdAt,
+    lastUsedAt: row.lastUsedAt,
+    backedUp: row.backedUp,
+    transports: transportsOf(row.transports) ?? [],
+  };
+}
+
+authRouter.get("/lookup", async (req, res) => {
+  if (!checkRateLimit(`lookup:${clientIp(req)}`, 20, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
+  const username = typeof req.query.username === "string" ? req.query.username : "";
+  const norm = normalizeUsername(username);
+  if (!norm) {
+    res.status(400).json({ error: "Akira needs a Discord username." });
+    return;
+  }
+  const user = await prisma.user.findFirst({
+    where: { discordUsername: norm },
+    select: {
+      id: true,
+      discordId: true,
+      discordUsername: true,
+      preferredName: true,
+      passwordHash: true,
+      _count: { select: { passkeys: true } },
+    },
+  });
+  if (!user) {
+    res.json({ found: false });
+    return;
+  }
+  res.json({
+    found: true,
+    username: user.discordUsername,
+    displayName: akiraAddressName(user),
+    hasPassword: Boolean(user.passwordHash),
+    hasPasskey: user._count.passkeys > 0,
+  });
+});
 
 authRouter.post("/init", async (req, res) => {
   if (req.header("x-discord-user-id")) {
@@ -68,22 +240,31 @@ authRouter.post("/init", async (req, res) => {
     res.status(400).json({ error: "Akira needs a Discord username to look you up." });
     return;
   }
-  const user = await prisma.user.findFirst({
-    where: { discordUsername: norm },
-  });
+  if (
+    !checkRateLimit(`init:user:${norm}`, 5, HOUR) ||
+    !checkRateLimit(`init:ip:${clientIp(req)}`, 10, HOUR)
+  ) {
+    rateLimited(res);
+    return;
+  }
+  const user = await prisma.user.findFirst({ where: { discordUsername: norm } });
   if (!user) {
     res.status(404).json({
       error:
         "Akira couldn't find a player with that Discord username yet. Make sure you've chatted with the bot and that your web username is linked to your account.",
+      code: "no_account",
     });
     return;
   }
-  const issued = createVerificationCode(user.id);
+  const issued = createVerificationCode(user.id, "login");
   try {
     await sendVerificationDm(user.discordId, issued.code, issued.expiresAt);
   } catch (e) {
     console.error(e);
-    res.status(502).json({ error: "Akira couldn't reach the bot to send your DM. Try again soon." });
+    res.status(502).json({
+      error: "Akira couldn't reach the bot to send your DM. Try again soon.",
+      code: "dm_failed",
+    });
     return;
   }
   res.json({ status: "pending", message: "Akira slid into your DMs with a code - check Discord." });
@@ -94,30 +275,66 @@ authRouter.post("/verify", async (req, res) => {
     activityForbidden(res);
     return;
   }
+  if (!checkRateLimit(`verify:${clientIp(req)}`, 10, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
   const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
   if (!code) {
     res.status(400).json({ error: "Akira needs that one-time code." });
     return;
   }
-  const userId = consumeVerificationCode(code);
+  const userId = consumeVerificationCode(code, "login");
   if (!userId) {
-    res
-      .status(400)
-      .json({ error: "That code is wrong or expired. Start again from the login screen." });
+    res.status(400).json({
+      error: "That code is wrong or expired. Start again from the login screen.",
+      code: "invalid_code",
+    });
     return;
   }
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
-    res.status(400).json({ error: "Something got mixed up - try the flow again." });
+    res.status(400).json({ error: "Something got mixed up - try the flow again.", code: "invalid_code" });
+    return;
+  }
+  await establishSession(req, user, "discord_dm");
+  res.json({ ok: true });
+});
+
+authRouter.post("/login", async (req, res) => {
+  if (req.header("x-discord-user-id")) {
+    activityForbidden(res);
+    return;
+  }
+  if (!checkRateLimit(`login:${clientIp(req)}`, 10, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
+  const username = typeof req.body?.username === "string" ? req.body.username : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const norm = normalizeUsername(username);
+  if (!norm || !password) {
+    res.status(400).json({ error: "Akira needs both your Discord username and site password." });
+    return;
+  }
+  const user = await prisma.user.findFirst({ where: { discordUsername: norm } });
+  if (!user) {
+    res.status(404).json({ error: "No player found for that username.", code: "no_account" });
     return;
   }
   if (!user.passwordHash) {
-    req.session.pendingUserId = user.id;
-    res.json({ needsPassword: true });
+    res.status(409).json({
+      error: "This account doesn't use a password. Use a Discord DM instead.",
+      code: "password_not_set",
+    });
     return;
   }
-  req.session.userId = user.id;
-  req.session.pendingUserId = undefined;
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) {
+    res.status(401).json({ error: "That password doesn't match.", code: "invalid_password" });
+    return;
+  }
+  await establishSession(req, user, "password");
   res.json({ ok: true });
 });
 
@@ -129,69 +346,335 @@ authRouter.post("/password", async (req, res) => {
   const password = typeof req.body?.password === "string" ? req.body.password : "";
   const oldPassword = typeof req.body?.oldPassword === "string" ? req.body.oldPassword : "";
 
-  if (req.session.userId && !req.session.pendingUserId) {
-    if (password.length < 8) {
-      res.status(400).json({ error: "New password should be at least 8 characters." });
-      return;
-    }
-    const user = await prisma.user.findUnique({ where: { id: req.session.userId } });
-    if (!user?.passwordHash) {
-      res.status(400).json({ error: "Set a password through verification first." });
-      return;
-    }
-    const oldOk = await bcrypt.compare(oldPassword, user.passwordHash);
-    if (!oldOk) {
-      res.status(401).json({ error: "Current password doesn't match." });
-      return;
-    }
-    const hash = await bcrypt.hash(password, 10);
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: hash } });
-    res.json({ ok: true });
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Sign in first, then Akira can save a password.", code: "not_signed_in" });
     return;
   }
-
   if (password.length < 8) {
-    res.status(400).json({ error: "Pick a password with at least 8 characters - Akira worries about short ones." });
+    res.status(400).json({
+      error: "Pick a password with at least 8 characters - Akira worries about short ones.",
+    });
     return;
   }
-  const pending = req.session.pendingUserId;
-  if (!pending) {
-    res.status(400).json({ error: "Verify your code first, then Akira can save a password for you." });
+  const user = await prisma.user.findUnique({ where: { id: req.session.userId } });
+  if (!user) {
+    res.status(401).json({ error: "Sign in first, then Akira can save a password.", code: "not_signed_in" });
+    return;
+  }
+  const oldOk = user.passwordHash ? await bcrypt.compare(oldPassword, user.passwordHash) : false;
+  if (!oldOk && (req.session.assurance ?? 0) < 2) {
+    if (!user.passwordHash) {
+      res.status(403).json({
+        error: "Verify with Discord first before setting your first password.",
+        code: "assurance_required",
+      });
+      return;
+    }
+    res.status(oldPassword ? 401 : 403).json({
+      error: oldPassword ? "Current password doesn't match." : "Enter your current password, or verify with Discord.",
+      code: oldPassword ? "invalid_password" : "assurance_required",
+    });
     return;
   }
   const hash = await bcrypt.hash(password, 10);
-  await prisma.user.update({
-    where: { id: pending },
-    data: { passwordHash: hash },
-  });
-  req.session.userId = pending;
-  req.session.pendingUserId = undefined;
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: hash } });
   res.json({ ok: true });
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.delete("/password", async (req, res) => {
   if (req.header("x-discord-user-id")) {
     activityForbidden(res);
     return;
   }
-  const username = typeof req.body?.username === "string" ? req.body.username : "";
-  const password = typeof req.body?.password === "string" ? req.body.password : "";
-  const norm = normalizeUsername(username);
-  if (!norm || !password) {
-    res.status(400).json({ error: "Akira needs both your Discord username and site password." });
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Sign in first.", code: "not_signed_in" });
     return;
   }
-  const user = await prisma.user.findFirst({ where: { discordUsername: norm } });
-  if (!user?.passwordHash) {
-    res.status(401).json({ error: "Wrong username or password." });
+  const user = await prisma.user.findUnique({ where: { id: req.session.userId } });
+  if (!user) {
+    res.status(401).json({ error: "Sign in first.", code: "not_signed_in" });
     return;
   }
-  const ok = await bcrypt.compare(password, user.passwordHash);
-  if (!ok) {
-    res.status(401).json({ error: "Wrong username or password." });
+  if (!user.passwordHash) {
+    res.json({ ok: true });
     return;
   }
-  req.session.userId = user.id;
+  const oldPassword = typeof req.body?.oldPassword === "string" ? req.body.oldPassword : "";
+  const oldOk = oldPassword ? await bcrypt.compare(oldPassword, user.passwordHash) : false;
+  if (!oldOk && (req.session.assurance ?? 0) < 2) {
+    res.status(oldPassword ? 401 : 403).json({
+      error: oldPassword ? "Current password doesn't match." : "Enter your current password, or verify with Discord.",
+      code: oldPassword ? "invalid_password" : "assurance_required",
+    });
+    return;
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: null } });
+  res.json({ ok: true, hasPassword: false });
+});
+
+authRouter.post("/passkey/login/options", async (req, res) => {
+  if (!checkRateLimit(`passkey-options:${clientIp(req)}`, 20, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
+  const config = passkeyConfig(res);
+  if (!config) return;
+  const options = await generateAuthenticationOptions({
+    rpID: config.rpID,
+    allowCredentials: [],
+    userVerification: "required",
+  });
+  rememberChallenge(req, options.challenge, "login");
+  if (!req.session.userId) req.session.cookie.maxAge = CHALLENGE_MS;
+  res.json(options);
+});
+
+authRouter.post("/passkey/login/verify", async (req, res) => {
+  if (!checkRateLimit(`passkey-verify:${clientIp(req)}`, 20, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
+  const config = passkeyConfig(res);
+  if (!config) return;
+  const response = req.body?.response as AuthenticationResponse | undefined;
+  if (!response || typeof response.id !== "string") {
+    res.status(400).json({ error: "Passkey sign-in didn't work. Use your username below.", code: "passkey_failed" });
+    return;
+  }
+  const expectedChallenge = takeChallenge(req, "login");
+  if (!expectedChallenge) {
+    res.status(400).json({ error: "Passkey sign-in didn't work. Use your username below.", code: "passkey_failed" });
+    return;
+  }
+  try {
+    const row = await prisma.webAuthnCredential.findUnique({
+      where: { credentialId: response.id },
+      include: { user: true },
+    });
+    if (!row) throw new Error("unknown passkey");
+    const verification = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge,
+      expectedOrigin: config.origins,
+      expectedRPID: config.rpID,
+      credential: {
+        id: row.credentialId,
+        publicKey: new Uint8Array(row.publicKey),
+        counter: row.counter,
+        ...(transportsOf(row.transports) ? { transports: transportsOf(row.transports) } : {}),
+      },
+      requireUserVerification: true,
+    });
+    if (!verification.verified) throw new Error("passkey not verified");
+    await prisma.webAuthnCredential.update({
+      where: { id: row.id },
+      data: { counter: verification.authenticationInfo.newCounter, lastUsedAt: new Date() },
+    });
+    await establishSession(req, row.user, "passkey");
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("Passkey login failed.", e);
+    res.status(401).json({
+      error: "Passkey sign-in didn't work. Use your username below.",
+      code: "passkey_failed",
+    });
+  }
+});
+
+authRouter.post("/passkey/register/options", authMiddleware, async (req, res) => {
+  if (!checkRateLimit(`passkey-options:${clientIp(req)}`, 20, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
+  if (!requireTier2(req, res)) return;
+  const config = passkeyConfig(res);
+  if (!config) return;
+  const user = req.user!;
+  const existing = await prisma.webAuthnCredential.findMany({ where: { userId: user.id } });
+  const options = await generateRegistrationOptions({
+    rpName: "Akira",
+    rpID: config.rpID,
+    userID: new TextEncoder().encode(user.id),
+    userName: user.discordUsername ?? user.id,
+    userDisplayName: akiraAddressName(user),
+    attestationType: "none",
+    excludeCredentials: existing.map((row) => ({
+      id: row.credentialId,
+      ...(transportsOf(row.transports) ? { transports: transportsOf(row.transports) } : {}),
+    })),
+    authenticatorSelection: { residentKey: "required", userVerification: "required" },
+  });
+  rememberChallenge(req, options.challenge, "register");
+  res.json(options);
+});
+
+authRouter.post("/passkey/register/verify", authMiddleware, async (req, res) => {
+  if (!requireTier2(req, res)) return;
+  const config = passkeyConfig(res);
+  if (!config) return;
+  const response = req.body?.response as RegistrationResponse | undefined;
+  if (!response) {
+    res.status(400).json({ error: "That passkey could not be saved.", code: "passkey_failed" });
+    return;
+  }
+  const expectedChallenge = takeChallenge(req, "register");
+  if (!expectedChallenge) {
+    res.status(400).json({ error: "That passkey could not be saved.", code: "passkey_failed" });
+    return;
+  }
+  try {
+    const verification = await verifyRegistrationResponse({
+      response,
+      expectedChallenge,
+      expectedOrigin: config.origins,
+      expectedRPID: config.rpID,
+      requireUserVerification: true,
+    });
+    if (!verification.verified || !verification.registrationInfo) {
+      throw new Error("passkey not verified");
+    }
+    const info = verification.registrationInfo;
+    const credential = info.credential;
+    const rawName = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 64) : "";
+    const saved = await prisma.webAuthnCredential.create({
+      data: {
+        userId: req.user!.id,
+        credentialId: credential.id,
+        publicKey: Buffer.from(credential.publicKey),
+        counter: credential.counter,
+        transports: credential.transports ? JSON.stringify(credential.transports) : null,
+        aaguid: info.aaguid || null,
+        backedUp: info.credentialBackedUp,
+        name: rawName || null,
+      },
+    });
+    res.json({ ok: true, passkey: passkeyView(saved) });
+  } catch (e) {
+    console.error("Passkey registration failed.", e);
+    const code = (e as { code?: string }).code;
+    res.status(code === "P2002" ? 409 : 400).json({
+      error: code === "P2002" ? "That passkey is already registered." : "That passkey could not be saved.",
+      code: "passkey_failed",
+    });
+  }
+});
+
+authRouter.get("/passkeys", authMiddleware, async (req, res) => {
+  const rows = await prisma.webAuthnCredential.findMany({
+    where: { userId: req.user!.id },
+    orderBy: { createdAt: "asc" },
+  });
+  res.json({ passkeys: rows.map(passkeyView) });
+});
+
+authRouter.delete("/passkeys/:id", authMiddleware, async (req, res) => {
+  if (!requireTier2(req, res)) return;
+  const id = typeof req.params.id === "string" ? req.params.id : "";
+  const deleted = await prisma.webAuthnCredential.deleteMany({ where: { id, userId: req.user!.id } });
+  if (deleted.count === 0) {
+    res.status(404).json({ error: "Akira couldn't find that passkey.", code: "not_found" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+authRouter.post("/step-up/init", authMiddleware, async (req, res) => {
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Sign in first.", code: "not_signed_in" });
+    return;
+  }
+  if (
+    !checkRateLimit(`stepup:user:${req.user!.id}`, 5, HOUR) ||
+    !checkRateLimit(`stepup:ip:${clientIp(req)}`, 10, HOUR)
+  ) {
+    rateLimited(res);
+    return;
+  }
+  const issued = createVerificationCode(req.user!.id, "step-up");
+  try {
+    await sendVerificationDm(req.user!.discordId, issued.code, issued.expiresAt);
+  } catch (e) {
+    console.error(e);
+    res.status(502).json({
+      error: "Akira couldn't reach the bot to send your DM. Try again soon.",
+      code: "dm_failed",
+    });
+    return;
+  }
+  res.json({ ok: true, message: "Akira sent a code to your DMs." });
+});
+
+authRouter.post("/step-up/verify", authMiddleware, async (req, res) => {
+  if (!req.session.userId) {
+    res.status(401).json({ error: "Sign in first.", code: "not_signed_in" });
+    return;
+  }
+  if (!checkRateLimit(`stepup-verify:${clientIp(req)}`, 10, MINUTE)) {
+    rateLimited(res);
+    return;
+  }
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  const userId = code ? consumeVerificationCode(code, "step-up") : null;
+  if (!userId || userId !== req.user!.id) {
+    res.status(400).json({ error: "That code is wrong or expired.", code: "invalid_code" });
+    return;
+  }
+  req.session.assurance = 2;
+  req.session.assuredAt = Date.now();
+  res.json({ ok: true });
+});
+
+authRouter.get("/sessions", authMiddleware, async (req, res) => {
+  const now = BigInt(Date.now());
+  const rows = await prisma.webSession.findMany({
+    where: {
+      expired: { gte: now },
+      OR: [{ userId: req.user!.id }, { userId: null }],
+    },
+    orderBy: { expired: "desc" },
+  });
+  const currentId = publicSessionId(req.sessionID);
+  const sessions = rows
+    .map((row) => {
+      const data = sessionData(row.sess);
+      const userId = row.userId ?? (typeof data.userId === "string" ? data.userId : null);
+      return { row, data, userId };
+    })
+    .filter((entry) => entry.userId === req.user!.id)
+    .map(({ row, data }) => {
+      const id = publicSessionId(row.sid);
+      const started = row.sessionStartedAt ?? dateFrom(data.sessionStartedAt) ?? dateFrom(data.createdAt);
+      const lastSeen = row.lastSeenAt ?? dateFrom(data.lastSeenAt);
+      return {
+        id,
+        current: id === currentId,
+        device: deviceLabel(row.userAgent ?? (typeof data.userAgent === "string" ? data.userAgent : null)),
+        ip: row.ip ?? (typeof data.ip === "string" ? data.ip : null),
+        startedAt: started?.toISOString() ?? null,
+        lastSeenAt: lastSeen?.toISOString() ?? null,
+        expiresAt: new Date(Number(row.expired)).toISOString(),
+      };
+    });
+  res.json({ sessions });
+});
+
+authRouter.delete("/sessions/:id", authMiddleware, async (req, res) => {
+  const id = typeof req.params.id === "string" ? req.params.id : "";
+  const rows = await prisma.webSession.findMany({
+    where: { OR: [{ userId: req.user!.id }, { userId: null }] },
+    select: { sid: true, sess: true, userId: true },
+  });
+  const target = rows.find((row) => {
+    if (publicSessionId(row.sid) !== id) return false;
+    if (row.userId === req.user!.id) return true;
+    const data = sessionData(row.sess);
+    return !row.userId && data.userId === req.user!.id;
+  });
+  if (!target) {
+    res.status(404).json({ error: "Akira couldn't find that session.", code: "not_found" });
+    return;
+  }
+  await prisma.webSession.delete({ where: { sid: target.sid } });
   res.json({ ok: true });
 });
 

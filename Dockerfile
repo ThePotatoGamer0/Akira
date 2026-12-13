@@ -32,18 +32,20 @@ RUN npx prisma generate && node scripts/build.mjs
 # discord.js depend on, but nothing loads them at run time, so they are removed by hand.
 RUN mkdir -p webui/server/node_modules \
   && npm prune --omit=dev \
-  && rm -rf node_modules/typescript node_modules/@types webui/server/node_modules/typescript webui/server/node_modules/@types \
+  && rm -rf node_modules/prisma node_modules/typescript node_modules/@types webui/server/node_modules/typescript webui/server/node_modules/@types \
   && rm -f node_modules/.bin/tsc node_modules/.bin/tsserver webui/server/node_modules/.bin/tsc webui/server/node_modules/.bin/tsserver \
   && for tree in node_modules webui/server/node_modules; do \
        for pkg in tsx typescript esbuild @types; do test ! -e "$tree/$pkg" || { echo "$tree/$pkg is still installed" >&2; exit 1; }; done; \
-     done
+     done \
+  && test ! -e node_modules/prisma || { echo "the Prisma CLI is still installed" >&2; exit 1; }
 
-# Then trim what the Prisma CLI carries but never runs here (Studio, `prisma dev`), the unused
-# databases' query compilers, and type declarations. The migrate below is the guard: if a Prisma
-# upgrade starts loading something that was removed, the build fails here, not at container start.
+# Then trim what the Prisma CLI carries but never runs here, the unused databases' query
+# compilers, and type declarations. The migration below is the guard: if a Prisma upgrade starts
+# loading something that was removed, the build fails here, not at container start.
 RUN node scripts/slim-runtime.mjs \
-  && DATABASE_URL=file:/tmp/slim-check.db npx prisma migrate deploy \
-  && rm -f /tmp/slim-check.db* \
+  && rm -f /tmp/build-check.db* \
+  && DATABASE_URL=file:/tmp/build-check.db node dist/init/migrate.js \
+  && rm -f /tmp/build-check.db* \
   && npm cache clean --force
 
 FROM node:22-bookworm-slim
@@ -57,7 +59,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production
-ENV DATABASE_URL=file:/data/akira.db
 ENV WEBUI_SERVER_PORT=3333
 ENV AKIRA_INTERNAL_PORT=3847
 ENV BOT_INTERNAL_URL=http://127.0.0.1:3847

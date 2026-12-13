@@ -1,19 +1,14 @@
-import { useState } from "react";
+import { useToast } from "../Toast.js";
 
 export function InitTrigger(props: {
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
 }) {
-  const [msg, setMsg] = useState<string | null>(null);
+  const toast = useToast();
 
   async function run() {
-    setMsg(null);
     const res = await props.fetchApi("/admin/init", { method: "POST" });
     const j = (await res.json()) as { message?: string; error?: string };
-    if (!res.ok) {
-      setMsg(j.error ?? "Failed to queue regeneration");
-      return;
-    }
-    setMsg(j.message ?? "Queued.");
+    toast(j.error ?? j.message ?? (res.ok ? "Queued." : "Failed to queue regeneration"), res.ok ? "success" : "error");
   }
 
   return (
@@ -23,7 +18,6 @@ export function InitTrigger(props: {
       <button type="button" onClick={() => void run()}>
         Regenerate card assets
       </button>
-      {msg ? <p>{msg}</p> : null}
     </div>
   );
 }

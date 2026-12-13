@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ConfirmPop } from "./ConfirmPop.js";
+import { ConfirmPop } from "../ConfirmPop.js";
+import { useToast } from "../Toast.js";
 
 type FetchApi = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -55,19 +56,18 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
   const [rows, setRows] = useState<CardRow[]>([]);
   const [card, setCard] = useState<CardRow | null>(null);
   const [owner, setOwner] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
   const [variantQuery, setVariantQuery] = useState("");
   const [variants, setVariants] = useState<VariantRow[]>([]);
   const [draft, setDraft] = useState(emptyDraft);
   const [askDelete, setAskDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
 
   async function search(e?: React.FormEvent, nextQuery = query) {
     e?.preventDefault();
-    setMessage(null);
     const res = await props.fetchApi(`/admin/cards?q=${encodeURIComponent(nextQuery)}`);
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { cards: CardRow[] };
@@ -78,13 +78,11 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
     setCard(next);
     setOwner(next.owner?.discordUsername ?? next.owner?.discordId ?? "");
     setAskDelete(false);
-    setMessage(null);
   }
 
   async function saveCard(e: React.FormEvent) {
     e.preventDefault();
     if (!card) return;
-    setMessage(null);
     const res = await props.fetchApi(`/admin/cards/${card.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -100,12 +98,12 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
       }),
     });
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { card: CardRow };
     choose(body.card);
-    setMessage("Card saved.");
+    toast("Card saved.", "success");
     await search();
   }
 
@@ -115,12 +113,12 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
     const res = await props.fetchApi(`/admin/cards/${card.id}`, { method: "DELETE" });
     setDeleting(false);
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     setAskDelete(false);
     setCard(null);
-    setMessage("Card deleted.");
+    toast("Card deleted.", "success");
     await search();
   }
 
@@ -128,7 +126,7 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
     e.preventDefault();
     const res = await props.fetchApi(`/admin/cards/variants?q=${encodeURIComponent(variantQuery)}`);
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { variants: VariantRow[] };
@@ -137,20 +135,19 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
 
   async function createCard(e: React.FormEvent) {
     e.preventDefault();
-    setMessage(null);
     const res = await props.fetchApi("/admin/cards", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(draft),
     });
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { card: CardRow };
     setDraft(emptyDraft);
     choose(body.card);
-    setMessage(`Card ${body.card.id} created.`);
+    toast(`Card ${body.card.id} created.`, "success");
     setQuery(body.card.id);
     await search(undefined, body.card.id);
   }
@@ -161,7 +158,6 @@ export function CardDesk(props: { fetchApi: FetchApi }) {
 
   return (
     <div>
-      {message ? <p className="admin-note" role="status">{message}</p> : null}
       {askDelete && card ? (
         <ConfirmPop
           title={`Delete card ${card.id}?`}

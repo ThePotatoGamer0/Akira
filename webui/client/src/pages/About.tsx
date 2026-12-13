@@ -14,6 +14,7 @@ import {
   type ProbeApi,
 } from "../lib/debugInfo.js";
 import { readCapturedErrors } from "../lib/debugCapture.js";
+import { useToast } from "../components/Toast.js";
 import type { Me } from "../types/index.js";
 
 type HealthState = {
@@ -57,11 +58,10 @@ export function AboutPage(props: {
     checkedAt: null,
     error: null,
   });
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<string | null>(null);
   const [payload, setPayload] = useState<string | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
   const [showRaw, setShowRaw] = useState(false);
   const api = useMemo(() => apiDebugInfo(), []);
   const browser = browserLabel(navigator.userAgent);
@@ -119,7 +119,6 @@ export function AboutPage(props: {
         isDiscordActivity: props.isDiscordActivity,
         probeApi: props.probeApi,
       },
-      setProgress,
     );
     const text = JSON.stringify(info, null, 2);
     const name = debugFileName();
@@ -130,37 +129,33 @@ export function AboutPage(props: {
 
   async function exportJson() {
     setBusy(true);
-    setStatus(null);
-    setProgress("Starting debug export…");
+    toast("Preparing debug export…", "info");
     try {
       const { text, name } = await buildPayload();
       downloadJson(text, name);
-      setStatus(`Downloaded ${name}.`);
+      toast(`Downloaded ${name}.`, "success");
     } catch (err) {
-      setStatus(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
+      toast(`Export failed: ${err instanceof Error ? err.message : String(err)}`, "error");
     } finally {
-      setProgress(null);
       setBusy(false);
     }
   }
 
   async function copyJson() {
     setBusy(true);
-    setStatus(null);
-    setProgress("Preparing debug export…");
+    toast("Preparing debug export…", "info");
     try {
       const text = payload ?? (await buildPayload()).text;
       const copied = await copyText(text);
       if (copied) {
-        setStatus("Copied the debug information. Send it to the contact below.");
+        toast("Copied the debug information. Send it to the contact below.", "success");
       } else {
         setShowRaw(true);
-        setStatus("Clipboard access was blocked. Copy the raw export below instead.");
+        toast("Clipboard access was blocked. Copy the raw export below instead.", "error");
       }
     } catch (err) {
-      setStatus(`Copy failed: ${err instanceof Error ? err.message : String(err)}`);
+      toast(`Copy failed: ${err instanceof Error ? err.message : String(err)}`, "error");
     } finally {
-      setProgress(null);
       setBusy(false);
     }
   }
@@ -264,8 +259,6 @@ export function AboutPage(props: {
             Copy debug info
           </button>
         </div>
-        {progress ? <p className="about-status" role="status">{progress}</p> : null}
-        {status ? <p className="about-status" role="status">{status}</p> : null}
         {filename ? <p className="about-status">Prepared: <code>{filename}</code></p> : null}
         <p className="about-contact">
           Send logs to <strong>{DEBUG_CONTACT.discord}</strong> on Discord or{" "}

@@ -731,7 +731,7 @@ export async function claimReaction(input: {
       foughtOffDiscordId,
       notices,
     };
-  });
+  }, { maxWait: 10_000, timeout: 15_000 });
 
   const presentation = await loadDrop(input.messageId);
   if (!presentation) {

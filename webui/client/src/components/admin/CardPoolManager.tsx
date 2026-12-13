@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ConfirmPop } from "./ConfirmPop.js";
+import { ConfirmPop } from "../ConfirmPop.js";
+import { useToast } from "../Toast.js";
 
 type Row = {
   id: string;
@@ -11,12 +12,12 @@ type Row = {
 export function CardPoolManager(props: {
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
 }) {
+  const toast = useToast();
   const [rows, setRows] = useState<Row[]>([]);
   const [seriesSlug, setSeriesSlug] = useState("");
   const [seriesName, setSeriesName] = useState("");
   const [characterName, setCharacterName] = useState("");
   const [characterSlug, setCharacterSlug] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
   const [pending, setPending] = useState<Row | null>(null);
   const [removing, setRemoving] = useState(false);
 
@@ -34,7 +35,6 @@ export function CardPoolManager(props: {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    setMsg(null);
     const res = await props.fetchApi("/admin/characters", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -47,10 +47,10 @@ export function CardPoolManager(props: {
     });
     const j = (await res.json()) as { error?: string };
     if (!res.ok) {
-      setMsg(j.error ?? "Could not add");
+      toast(j.error ?? "Could not add", "error");
       return;
     }
-    setMsg("Character added - run asset generation to render new cards.");
+    toast("Character added - run asset generation to render new cards.", "success");
     setCharacterName("");
     setCharacterSlug("");
     await load();
@@ -87,7 +87,6 @@ export function CardPoolManager(props: {
         </label>
         <button type="submit">Add character</button>
       </form>
-      {msg ? <p>{msg}</p> : null}
       <ul>
         {rows.map((r) => (
           <li key={r.id}>

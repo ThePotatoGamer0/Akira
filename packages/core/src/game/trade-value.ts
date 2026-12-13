@@ -1,5 +1,8 @@
 import { prisma } from "../db/client.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import { BURN_BITS, MAX_TRADE_BITS, TRADE_DAILY_PAIR_VALUE, type Quality } from "./balance.js";
+
+type Db = Prisma.TransactionClient;
 
 function isQuality(value: string): value is Quality {
   return (Object.keys(BURN_BITS) as string[]).includes(value);
@@ -86,11 +89,11 @@ export function catchUpMultiplier(cardCount: number, daysSinceFirstSeen: number)
   return Math.max(1, Math.min(byCards, byDays));
 }
 
-async function supplyOf(keys: Array<{ variantId: string; printNumber: number }>): Promise<(key: string) => number> {
+async function supplyOf(keys: Array<{ variantId: string; printNumber: number }>, db: Db = prisma): Promise<(key: string) => number> {
   if (keys.length === 0) return () => 1;
   const variants = [...new Set(keys.map((key) => key.variantId))];
   // A card outlives its edition, so supply counts by the id it was minted from, not the variant row.
-  const rows = await prisma.card.groupBy({
+  const rows = await db.card.groupBy({
     by: ["assetKey", "printNumber"],
     where: { OR: [{ variantId: { in: variants } }, { assetKey: { in: variants } }] },
     _count: { _all: true },
@@ -103,11 +106,14 @@ async function supplyOf(keys: Array<{ variantId: string; printNumber: number }>)
  * Both sides of one lot of trade items, priced. A card's supply is its variant and print,
  * so the first copy of an art is worth more than the tenth.
  */
-export async function lotValues(lots: Array<{ items: readonly ValueItem[]; variantOf: (index: number) => string }>): Promise<number[]> {
+export async function lotValues(
+  lots: Array<{ items: readonly ValueItem[]; variantOf: (index: number) => string }>,
+  db: Db = prisma,
+): Promise<number[]> {
   const keys = lots.flatMap((lot) =>
     lot.items.flatMap((item, index) => (item.card ? [{ variantId: lot.variantOf(index), printNumber: item.card.printNumber }] : [])),
   );
-  const supply = await supplyOf(keys);
+  const supply = await supplyOf(keys, db);
   return lots.map((lot) =>
     sideValue(
       lot.items.map((item, index) => (item.card ? cardValue(item.card.quality, item.card.printNumber, supply(`${lot.variantOf(index)}#${item.card.printNumber}`)) : 0)),
@@ -179,6 +185,7 @@ export async function verdictFromEntries(
   trade: { fromUserId: string; toUserId: string },
   rows: EntryWithVariant[],
   pairValue: number,
+  db: Db = prisma,
 ): Promise<TradeVerdict> {
   const itemOf = (entry: EntryWithVariant): ValueItem => ({
     bits: entry.bits,
@@ -189,7 +196,7 @@ export async function verdictFromEntries(
   const [fromValue = 0, toValue = 0] = await lotValues([
     { items: from.map(itemOf), variantOf: (index) => mintedId(from[index]?.card) },
     { items: to.map(itemOf), variantOf: (index) => mintedId(to[index]?.card) },
-  ]);
+  ], db);
   const budget = pairBudget(pairValue, Math.max(fromValue, toValue));
   return {
     fromValue,
@@ -220,11 +227,12 @@ export async function entriesVerdict(
 export async function offerVerdict(
   from: { bits: 0; card: { variantId: string; quality: string; printNumber: number } | null },
   to: { bits: 0; card: { variantId: string; quality: string; printNumber: number } | null },
+  db: Db = prisma,
 ): Promise<{ fromValue: number; toValue: number; fairness: Fairness }> {
   const [fromValue = 0, toValue = 0] = await lotValues([
     { items: [{ bits: from.bits, card: from.card }], variantOf: () => from.card?.variantId ?? "" },
     { items: [{ bits: to.bits, card: to.card }], variantOf: () => to.card?.variantId ?? "" },
-  ]);
+  ], db);
   return { fromValue, toValue, fairness: fairness(fromValue, toValue) };
 }
 

@@ -1,13 +1,9 @@
-// Trims production node_modules for the runtime image, after `npm prune --omit=dev`.
+// Trims production node_modules for the runtime image.
 //
-// prune leaves everything the Prisma CLI could ever load, but the image only runs
-// `prisma migrate deploy`. The CLI requires @prisma/studio-core and @prisma/dev when it starts,
-// so those two stay, but the heavy parts behind them are only used by `prisma studio` and
-// `prisma dev` (a React UI, a local Postgres, a web server) and are never started here.
-//
-// Every entry below was checked by removing it and running `prisma migrate deploy`; the Docker
-// build repeats that check after this script runs, so a Prisma upgrade that starts loading one
-// of them fails the build instead of the container.
+// The Prisma CLI is a dev dependency and is pruned before this runs. What remains is the
+// generated client, the libSQL adapter and the game's own runtime dependencies. The Docker
+// build runs the migration runner after this script, so a missing runtime package fails the
+// build instead of the container.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,9 +48,6 @@ const PATHS = [
   // The bot reads icons/*.svg only.
   "lucide-static/font",
   "lucide-static/dist",
-  // The compiled .node file is what loads, not the bundled SQLite source.
-  "better-sqlite3/deps",
-  "better-sqlite3/src",
 ];
 
 // The generated client only needs the SQLite query compiler.

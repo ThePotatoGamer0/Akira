@@ -1,29 +1,37 @@
+import { randomInt } from "node:crypto";
+
 const ttlMs = 10 * 60 * 1000;
 
-type Entry = { userId: string; expiresAt: number };
+export type VerificationPurpose = "login" | "step-up";
+
+type Entry = { userId: string; purpose: VerificationPurpose; expiresAt: number };
 
 const byCode = new Map<string, Entry>();
 
-export function createVerificationCode(userId: string): { code: string; expiresAt: number } {
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+export function createVerificationCode(
+  userId: string,
+  purpose: VerificationPurpose,
+): { code: string; expiresAt: number } {
+  const code = String(randomInt(100000, 1000000));
   const expiresAt = Date.now() + ttlMs;
-  byCode.set(code, { userId, expiresAt });
+  byCode.set(code, { userId, purpose, expiresAt });
   return { code, expiresAt };
 }
 
-export function consumeVerificationCode(code: string): string | null {
-  const e = byCode.get(code.trim());
-  if (!e) return null;
-  if (Date.now() > e.expiresAt) {
-    byCode.delete(code);
+export function consumeVerificationCode(code: string, purpose: VerificationPurpose): string | null {
+  const trimmed = code.trim();
+  const entry = byCode.get(trimmed);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt || entry.purpose !== purpose) {
+    byCode.delete(trimmed);
     return null;
   }
-  byCode.delete(code);
-  return e.userId;
+  byCode.delete(trimmed);
+  return entry.userId;
 }
 
-export function peekUserForCode(code: string): string | null {
-  const e = byCode.get(code.trim());
-  if (!e || Date.now() > e.expiresAt) return null;
-  return e.userId;
+export function peekUserForCode(code: string, purpose: VerificationPurpose): string | null {
+  const entry = byCode.get(code.trim());
+  if (!entry || Date.now() > entry.expiresAt || entry.purpose !== purpose) return null;
+  return entry.userId;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useToast } from "../Toast.js";
 
 type PoolState = {
   totalBits: number;
@@ -37,9 +38,9 @@ export function ServerPool(props: {
   onChange?: () => void;
   onSettled?: (state: "ok" | "down") => void;
 }) {
+  const toast = useToast();
   const [pool, setPool] = useState<PoolState | null>(null);
   const [contribute, setContribute] = useState("50");
-  const [msg, setMsg] = useState<string | null>(null);
   const [down, setDown] = useState(false);
 
   async function load() {
@@ -59,10 +60,9 @@ export function ServerPool(props: {
   }, [props.fetchApi, props.liveRev]);
 
   async function send() {
-    setMsg(null);
     const bits = Number(contribute);
     if (!Number.isInteger(bits) || bits < 1) {
-      setMsg("Enter a whole number of bits.");
+      toast("Enter a whole number of bits.", "error");
       return;
     }
     const res = await props.fetchApi("/economy/pool/contribute", {
@@ -72,10 +72,10 @@ export function ServerPool(props: {
     });
     const j = (await res.json()) as { error?: string; poolTotal?: number };
     if (!res.ok) {
-      setMsg(j.error ?? "Could not contribute");
+      toast(j.error ?? "Could not contribute", "error");
       return;
     }
-    setMsg(`The pot is now ${j.poolTotal?.toLocaleString() ?? "?"} bits, and your milestone bar moved with it.`);
+    toast(`The pot is now ${j.poolTotal?.toLocaleString() ?? "?"} bits, and your milestone bar moved with it.`, "success");
     await load();
     props.onChange?.();
   }
@@ -108,7 +108,6 @@ export function ServerPool(props: {
       <button type="button" onClick={() => void send()}>
         Add to pool (you have {props.bits.toLocaleString()} bits)
       </button>
-      {msg ? <p>{msg}</p> : null}
     </div>
   );
 }

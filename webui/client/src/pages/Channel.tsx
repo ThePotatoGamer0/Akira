@@ -5,6 +5,7 @@ import { apiSocketUrl } from "../lib/api.js";
 import { MediaViewer, type ViewMedia } from "../components/MediaViewer.js";
 import { MessageBar } from "../components/channel/MessageBar.js";
 import { NappingNotice } from "../components/NappingNotice.js";
+import { useToast } from "../components/Toast.js";
 
 type Payload = ChatLog & { hasMore?: boolean };
 type LiveEvent = {
@@ -38,7 +39,7 @@ export function ChannelPage(props: { fetchApi: (path: string, init?: RequestInit
   const [older, setOlder] = useState(false);
   const [unseen, setUnseen] = useState(0);
   const [viewer, setViewer] = useState<ViewMedia | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const anchor = useRef<{ id: string; offset: number } | null>(null);
@@ -256,7 +257,6 @@ export function ChannelPage(props: { fetchApi: (path: string, init?: RequestInit
   async function act(body: { messageId: string; kind: "reaction" | "button" | "select"; emojiName?: string; customId?: string; values?: string[] }) {
     if (acting.current) return;
     acting.current = true;
-    setNotice(null);
     try {
       const res = await props.fetchApi("/channel/actions", {
         method: "POST",
@@ -265,9 +265,9 @@ export function ChannelPage(props: { fetchApi: (path: string, init?: RequestInit
       });
       if (res.status === 204) return;
       const json = (await res.json()) as { notice?: string; error?: string };
-      setNotice(json.notice ?? json.error ?? "Akira couldn't do that.");
+      toast(json.notice ?? json.error ?? "Akira couldn't do that.", res.ok ? "success" : "error");
     } catch {
-      setNotice("Akira couldn't do that.");
+      toast("Akira couldn't do that.", "error");
     } finally {
       acting.current = false;
     }
@@ -354,7 +354,6 @@ export function ChannelPage(props: { fetchApi: (path: string, init?: RequestInit
       >
         {html ? <div className="channel-log" dangerouslySetInnerHTML={{ __html: html }} /> : null}
       </div>
-      {notice ? <p className="channel-note" role="status">{notice}</p> : null}
       <MessageBar channelName={log?.channel?.name ?? "channel"} fetchApi={props.fetchApi} />
       {older ? <p className="channel-older">Loading earlier messages…</p> : null}
       {unseen > 0 ? (

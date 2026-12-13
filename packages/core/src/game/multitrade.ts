@@ -308,7 +308,7 @@ export async function lockMultitrade(id: string, discordId: string): Promise<Mul
       throw new GameError("empty", "Add a card or some bits before locking.");
     }
     // Checked on every lock, so a lopsided deal cannot slip through by locking early.
-    const verdict = await verdictFromEntries(trade, entries, pairValue);
+    const verdict = await verdictFromEntries(trade, entries, pairValue, tx);
     const gift = entries.every((entry) => entry.userId === trade.fromUserId) || entries.every((entry) => entry.userId === trade.toUserId);
     const budget = pairBudget(pairValue, Math.max(verdict.fromValue, verdict.toValue));
     const blocked = verdict.fairness.level === "block" && !forced

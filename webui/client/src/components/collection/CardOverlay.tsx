@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useGsapCardTilt } from "../../lib/card-tilt.js";
 import { MenuSelect } from "../MenuSelect.js";
+import { useToast } from "../Toast.js";
 import { QualityStars, TagMark } from "../marks.js";
 import { frameLabel } from "../../lib/frames.js";
 import { qualityCondition, showsShiny } from "../../lib/quality.js";
@@ -26,11 +27,11 @@ export function CardOverlay(props: {
   userId: string;
 }) {
   const { card, studio } = props;
+  const toast = useToast();
   const [draftFrame, setDraftFrame] = useState<number | null>(card.frameChoice);
   const [tagValue, setTagValue] = useState(card.tag ?? "");
   const [shiny, setShiny] = useState(() => showsShiny(card.quality, card.dye));
   const [drawnSrc, setDrawnSrc] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [burnAsk, setBurnAsk] = useState(false);
   const [burnedBits, setBurnedBits] = useState<number | null>(null);
@@ -77,7 +78,6 @@ export function CardOverlay(props: {
     const previous = draftFrame;
     setDraftFrame(choice);
     setBusy("frame");
-    setError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.userId}/cards/${card.id}`, {
         method: "PATCH",
@@ -87,13 +87,13 @@ export function CardOverlay(props: {
       const json = (await res.json()) as Partial<CollectionCard> & { error?: string };
       if (!res.ok) {
         setDraftFrame(previous);
-        setError(json.error ?? "Akira couldn't save that frame.");
+        toast(json.error ?? "Akira couldn't save that frame.", "error");
         return;
       }
       props.onSaved(card.id, json);
     } catch {
       setDraftFrame(previous);
-      setError("Akira couldn't save that frame.");
+      toast("Akira couldn't save that frame.", "error");
     } finally {
       setBusy(null);
     }
@@ -104,7 +104,6 @@ export function CardOverlay(props: {
     if (next === previous) return;
     setTagValue(next);
     setBusy("tag");
-    setError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.userId}/cards/${card.id}`, {
         method: "PATCH",
@@ -114,13 +113,13 @@ export function CardOverlay(props: {
       const json = (await res.json()) as Partial<CollectionCard> & { error?: string };
       if (!res.ok) {
         setTagValue(previous);
-        setError(json.error ?? "Akira couldn't save that tag.");
+        toast(json.error ?? "Akira couldn't save that tag.", "error");
         return;
       }
       props.onSaved(card.id, json);
     } catch {
       setTagValue(previous);
-      setError("Akira couldn't save that tag.");
+      toast("Akira couldn't save that tag.", "error");
     } finally {
       setBusy(null);
     }
@@ -128,7 +127,6 @@ export function CardOverlay(props: {
 
   async function askBurn() {
     setBusy("burn");
-    setError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.userId}/burn-quote`, {
         method: "POST",
@@ -137,13 +135,13 @@ export function CardOverlay(props: {
       });
       const json = (await res.json()) as { awarded?: number; error?: string };
       if (!res.ok || typeof json.awarded !== "number") {
-        setError(json.error ?? "Akira couldn't price that burn.");
+        toast(json.error ?? "Akira couldn't price that burn.", "error");
         return;
       }
       setQuoteBits(json.awarded);
       setBurnAsk(true);
     } catch {
-      setError("Akira couldn't price that burn.");
+      toast("Akira couldn't price that burn.", "error");
     } finally {
       setBusy(null);
     }
@@ -151,7 +149,6 @@ export function CardOverlay(props: {
 
   async function confirmBurn() {
     setBusy("burn");
-    setError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.userId}/burn`, {
         method: "POST",
@@ -160,7 +157,7 @@ export function CardOverlay(props: {
       });
       const json = (await res.json()) as { awarded?: number; error?: string };
       if (!res.ok || typeof json.awarded !== "number") {
-        setError(json.error ?? "Akira couldn't burn that card.");
+        toast(json.error ?? "Akira couldn't burn that card.", "error");
         return;
       }
       setBurnedBits(json.awarded);
@@ -168,7 +165,7 @@ export function CardOverlay(props: {
       setDrawnSrc("");
       props.onBurned(card.id);
     } catch {
-      setError("Akira couldn't burn that card.");
+      toast("Akira couldn't burn that card.", "error");
     } finally {
       setBusy(null);
     }
@@ -196,7 +193,7 @@ export function CardOverlay(props: {
               onLoad={() => setDrawnSrc(src)}
               onError={() => {
                 setDrawnSrc(src);
-                setError("Akira couldn't draw that frame.");
+                toast("Akira couldn't draw that frame.", "error");
               }}
             />
             <span className="card-glare" />
@@ -293,12 +290,6 @@ export function CardOverlay(props: {
             </button>
           )}
         </section>
-
-        {error ? (
-          <p className="card-overlay__error" role="alert">
-            {error}
-          </p>
-        ) : null}
       </aside>
     </div>,
     document.body,

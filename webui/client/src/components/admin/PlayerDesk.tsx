@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ConfirmPop } from "./ConfirmPop.js";
+import { ConfirmPop } from "../ConfirmPop.js";
+import { useToast } from "../Toast.js";
 
 type FetchApi = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -58,18 +59,17 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<PlayerRow[]>([]);
   const [player, setPlayer] = useState<PlayerDetail | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [discordId, setDiscordId] = useState("");
   const [newUsername, setNewUsername] = useState("");
   const [askDelete, setAskDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
 
   async function search(e?: React.FormEvent) {
     e?.preventDefault();
-    setMessage(null);
     const res = await props.fetchApi(`/admin/players?q=${encodeURIComponent(query)}`);
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { players: PlayerRow[] };
@@ -77,10 +77,9 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
   }
 
   async function open(id: string) {
-    setMessage(null);
     const res = await props.fetchApi(`/admin/players/${id}`);
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { player: PlayerDetail };
@@ -90,20 +89,19 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
 
   async function createPlayer(e: React.FormEvent) {
     e.preventDefault();
-    setMessage(null);
     const res = await props.fetchApi("/admin/players", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ discordId, discordUsername: newUsername }),
     });
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     const body = (await res.json()) as { player: { id: string } };
     setDiscordId("");
     setNewUsername("");
-    setMessage("Player added.");
+    toast("Player added.", "success");
     await open(body.player.id);
     await search();
   }
@@ -111,7 +109,6 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!player) return;
-    setMessage(null);
     const res = await props.fetchApi(`/admin/players/${player.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -128,8 +125,12 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
         lastGrabbedCardId: player.lastGrabbedCardId ?? "",
       }),
     });
-    setMessage(res.ok ? "Player saved." : await errorText(res));
-    if (res.ok) await open(player.id);
+    if (res.ok) {
+      toast("Player saved.", "success");
+      await open(player.id);
+    } else {
+      toast(await errorText(res), "error");
+    }
   }
 
   function stacks(): Record<(typeof PRESTIGE)[number], number> {
@@ -143,22 +144,21 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
   async function savePrestige(e: React.FormEvent) {
     e.preventDefault();
     if (!player) return;
-    setMessage(null);
     const res = await props.fetchApi(`/admin/players/${player.id}/prestige`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(stacks()),
     });
-    setMessage(res.ok ? "Prestige saved." : await errorText(res));
+    if (res.ok) toast("Prestige saved.", "success");
+    else toast(await errorText(res), "error");
   }
 
   async function saveBuffs() {
     if (!player) return;
     if (player.buffs.some((buff) => Number.isNaN(new Date(buff.expiresAt).getTime()))) {
-      setMessage("Each buff needs an end time.");
+      toast("Each buff needs an end time.", "error");
       return;
     }
-    setMessage(null);
     const res = await props.fetchApi(`/admin/players/${player.id}/buffs`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -170,14 +170,17 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
         })),
       }),
     });
-    setMessage(res.ok ? "Buffs saved." : await errorText(res));
-    if (res.ok) await open(player.id);
+    if (res.ok) {
+      toast("Buffs saved.", "success");
+      await open(player.id);
+    } else {
+      toast(await errorText(res), "error");
+    }
   }
 
   async function saveCooldowns(e: React.FormEvent) {
     e.preventDefault();
     if (!player) return;
-    setMessage(null);
     const body: Record<string, string | null> = {};
     for (const type of COOLDOWNS) {
       const row = player.cooldowns.find((cooldown) => cooldown.type === type);
@@ -188,8 +191,12 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    setMessage(res.ok ? "Cooldowns saved." : await errorText(res));
-    if (res.ok) await open(player.id);
+    if (res.ok) {
+      toast("Cooldowns saved.", "success");
+      await open(player.id);
+    } else {
+      toast(await errorText(res), "error");
+    }
   }
 
   async function removePlayer() {
@@ -198,12 +205,12 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
     const res = await props.fetchApi(`/admin/players/${player.id}`, { method: "DELETE" });
     setDeleting(false);
     if (!res.ok) {
-      setMessage(await errorText(res));
+      toast(await errorText(res), "error");
       return;
     }
     setAskDelete(false);
     setPlayer(null);
-    setMessage("Player deleted.");
+    toast("Player deleted.", "success");
     await search();
   }
 
@@ -215,7 +222,6 @@ export function PlayerDesk(props: { fetchApi: FetchApi }) {
 
   return (
     <div>
-      {message ? <p className="admin-note" role="status">{message}</p> : null}
       {askDelete && player ? (
         <ConfirmPop
           title={`Delete ${player.discordUsername ?? player.discordId}?`}

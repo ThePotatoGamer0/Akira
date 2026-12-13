@@ -6,6 +6,7 @@ import { CompareBoard } from "../components/collection/CompareBoard.js";
 import { TagMenu } from "../components/collection/TagMenu.js";
 import { NappingNotice } from "../components/NappingNotice.js";
 import { MenuSelect } from "../components/MenuSelect.js";
+import { useToast } from "../components/Toast.js";
 import { COLLECTION_ORDERS, collectionOrder, type CollectionOrder } from "../lib/collectionView.js";
 import type { CompareState } from "../lib/compareCollections.js";
 import { studioFrames } from "../lib/frames.js";
@@ -53,6 +54,7 @@ export function CollectionPage(props: {
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
   liveRev?: number;
 }) {
+  const toast = useToast();
   const [cards, setCards] = useState<CollectionCard[]>([]);
   const [studio, setStudio] = useState<CollectionStudio>(EMPTY_STUDIO);
   const [params, setParams] = useSearchParams();
@@ -66,8 +68,6 @@ export function CollectionPage(props: {
   const [tagChoice, setTagChoice] = useState("");
   const [framePick, setFramePick] = useState("");
   const [actionBusy, setActionBusy] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionNote, setActionNote] = useState<string | null>(null);
   const [burnQuote, setBurnQuote] = useState<{ awarded: number; skipped: number; count: number } | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [viewedId, setViewedId] = useState(playerParam || props.me.id);
@@ -303,12 +303,10 @@ export function CollectionPage(props: {
     setBurnQuote(null);
     setTagChoice("");
     setFramePick("");
-    setActionError(null);
   }
 
   function toggleSelected(card: CollectionCard) {
     setBurnQuote(null);
-    setActionNote(null);
     setSelectedIds((current) => {
       const next = new Set(current);
       if (next.has(card.id)) next.delete(card.id);
@@ -363,8 +361,6 @@ export function CollectionPage(props: {
     const frameId = clearing ? null : Number(framePick);
     if (frameId !== null && !Number.isInteger(frameId)) return;
     setActionBusy("frame");
-    setActionError(null);
-    setActionNote(null);
     try {
       const res = await props.fetchApi(`/collection/${props.me.id}/frame-cards`, {
         method: "POST",
@@ -373,7 +369,7 @@ export function CollectionPage(props: {
       });
       const json = (await res.json()) as { frameChoice?: number | null; frameId?: number; cardIds?: string[]; error?: string };
       if (!res.ok || typeof json.frameId !== "number" || !json.cardIds) {
-        setActionError(json.error ?? "Akira couldn't frame those cards.");
+        toast(json.error ?? "Akira couldn't frame those cards.", "error");
         return;
       }
       const chosen = new Set(json.cardIds);
@@ -387,15 +383,16 @@ export function CollectionPage(props: {
       );
       const count = json.cardIds.length;
       const fallback = studio.personalFrame === null ? "the server frame" : "your frame";
-      setActionNote(
+      toast(
         clearing
           ? `${count === 1 ? "That card uses" : `${count} cards use`} ${fallback} again.`
           : `Framed ${count === 1 ? "that card" : `${count} cards`}.`,
+        "success",
       );
       setSelectedIds(new Set());
       setFramePick("");
     } catch {
-      setActionError("Akira couldn't frame those cards.");
+      toast("Akira couldn't frame those cards.", "error");
     } finally {
       setActionBusy(null);
     }
@@ -406,8 +403,6 @@ export function CollectionPage(props: {
     const cardIds = [...selectedIds];
     const clearing = tagChoice === "__clear";
     setActionBusy("tag");
-    setActionError(null);
-    setActionNote(null);
     try {
       const res = await props.fetchApi(`/collection/${props.me.id}/tag-cards`, {
         method: "POST",
@@ -416,7 +411,7 @@ export function CollectionPage(props: {
       });
       const json = (await res.json()) as { tag?: string | null; tagEmoji?: string; error?: string };
       if (!res.ok || !("tag" in json)) {
-        setActionError(json.error ?? "Akira couldn't tag those cards.");
+        toast(json.error ?? "Akira couldn't tag those cards.", "error");
         return;
       }
       const tagged = new Set(cardIds);
@@ -424,11 +419,11 @@ export function CollectionPage(props: {
         current.map((card) => (tagged.has(card.id) ? { ...card, tag: json.tag ?? null, tagEmoji: json.tagEmoji } : card)),
       );
       await loadStudio();
-      setActionNote(clearing ? `Removed the tag from ${cardIds.length === 1 ? "that card" : `${cardIds.length} cards`}.` : `Tagged ${cardIds.length === 1 ? "that card" : `${cardIds.length} cards`}.`);
+      toast(clearing ? `Removed the tag from ${cardIds.length === 1 ? "that card" : `${cardIds.length} cards`}.` : `Tagged ${cardIds.length === 1 ? "that card" : `${cardIds.length} cards`}.`, "success");
       setSelectedIds(new Set());
       setTagChoice("");
     } catch {
-      setActionError("Akira couldn't tag those cards.");
+      toast("Akira couldn't tag those cards.", "error");
     } finally {
       setActionBusy(null);
     }
@@ -438,8 +433,6 @@ export function CollectionPage(props: {
     const cardIds = [...selectedIds];
     if (cardIds.length === 0) return;
     setActionBusy("quote");
-    setActionError(null);
-    setActionNote(null);
     try {
       const res = await props.fetchApi(`/collection/${props.me.id}/burn-quote`, {
         method: "POST",
@@ -448,13 +441,12 @@ export function CollectionPage(props: {
       });
       const json = (await res.json()) as { burning?: string[]; awarded?: number; skipped?: number; error?: string };
       if (!res.ok || !json.burning || typeof json.awarded !== "number") {
-        setError(null);
-        setActionError(json.error ?? "Akira couldn't price that burn.");
+        toast(json.error ?? "Akira couldn't price that burn.", "error");
         return;
       }
       setBurnQuote({ awarded: json.awarded, skipped: json.skipped ?? 0, count: json.burning.length });
     } catch {
-      setActionError("Akira couldn't price that burn.");
+      toast("Akira couldn't price that burn.", "error");
     } finally {
       setActionBusy(null);
     }
@@ -464,7 +456,6 @@ export function CollectionPage(props: {
     const cardIds = [...selectedIds];
     if (cardIds.length === 0) return;
     setActionBusy("burn");
-    setActionError(null);
     try {
       const res = await props.fetchApi(`/collection/${props.me.id}/burn`, {
         method: "POST",
@@ -473,15 +464,15 @@ export function CollectionPage(props: {
       });
       const json = (await res.json()) as { burning?: string[]; awarded?: number; error?: string };
       if (!res.ok || !json.burning || typeof json.awarded !== "number") {
-        setActionError(json.error ?? "Akira couldn't burn those cards.");
+        toast(json.error ?? "Akira couldn't burn those cards.", "error");
         return;
       }
       dropCards(json.burning);
       const count = json.burning.length;
-      setActionNote(`Akira burned ${count} ${count === 1 ? "card" : "cards"} and tucked ${json.awarded} bits away.`);
+      toast(`Akira burned ${count} ${count === 1 ? "card" : "cards"} and tucked ${json.awarded} bits away.`, "success");
       setBurnQuote(null);
     } catch {
-      setActionError("Akira couldn't burn those cards.");
+      toast("Akira couldn't burn those cards.", "error");
     } finally {
       setActionBusy(null);
     }
@@ -648,8 +639,6 @@ export function CollectionPage(props: {
         />
       ) : (
       <>
-      {actionNote ? <p className="collection-note">{actionNote}</p> : null}
-      {actionError ? <p className="collection-note" role="alert">{actionError}</p> : null}
       {cards.length === 0 ? (
         <p className="webui-muted collection-pending">
           {loading

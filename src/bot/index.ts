@@ -24,7 +24,7 @@ import { replyCharacterEdition } from "./commands/lookup.js";
 import { dispatchMessageComponent } from "./component-dispatch.js";
 import { resumeDropExpiries } from "./drop-expiry.js";
 import { startDropShelf } from "./drop-shelf.js";
-import { startOutageWatch } from "@akira/core/game/outage.js";
+import { markCleanExit, startOutageWatch, stopOutageWatch } from "@akira/core/game/outage.js";
 import { resumeGrabNotices } from "./grab-notices.js";
 import { bindReminderClient, resumeReminders } from "./reminder-schedule.js";
 import { startDmCleanup } from "./dm-mailbox.js";
@@ -47,6 +47,30 @@ if (!token) {
   console.error("DISCORD_TOKEN is missing.");
   process.exit(1);
 }
+
+let shuttingDown = false;
+
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Akira is shutting down (${signal}).`);
+  stopOutageWatch();
+  try {
+    await Promise.race([
+      markCleanExit(),
+      new Promise((resolve) => setTimeout(resolve, 8_000)),
+    ]);
+  } catch (err) {
+    console.error("Could not record the clean shutdown.", err);
+  }
+  client.destroy();
+  const { prisma } = await import("@akira/core/db/client.js");
+  await prisma.$disconnect().catch((err) => console.error("Could not close the database.", err));
+  process.exit(0);
+}
+
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+process.once("SIGINT", () => void shutdown("SIGINT"));
 
 const client = new Client({
   intents: [

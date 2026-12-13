@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ShopItem } from "../../types/index.js";
+import { useToast } from "../Toast.js";
 
 export function ShopPanel(props: {
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
@@ -7,8 +8,8 @@ export function ShopPanel(props: {
   onBought?: () => void;
   onSettled?: (state: "ok" | "down") => void;
 }) {
+  const toast = useToast();
   const [items, setItems] = useState<ShopItem[] | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
   const [down, setDown] = useState(false);
 
   useEffect(() => {
@@ -27,7 +28,6 @@ export function ShopPanel(props: {
   }, [props.fetchApi, props.liveRev]);
 
   async function buy(id: string) {
-    setMsg(null);
     const res = await props.fetchApi("/economy/shop/buy", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -35,11 +35,11 @@ export function ShopPanel(props: {
     });
     const j = (await res.json()) as { error?: string; name?: string; seriesName?: string | null };
     if (!res.ok) {
-      setMsg(j.error ?? "Could not purchase");
+      toast(j.error ?? "Could not purchase", "error");
       return;
     }
     const series = j.seriesName ? ` ${j.seriesName} stays locked.` : "";
-    setMsg(`Bought ${j.name}.${series}`);
+    toast(`Bought ${j.name}.${series}`, "success");
     props.onBought?.();
   }
 
@@ -62,7 +62,6 @@ export function ShopPanel(props: {
           </article>
         ))}
       </div>
-      {msg ? <p>{msg}</p> : null}
     </div>
   );
 }

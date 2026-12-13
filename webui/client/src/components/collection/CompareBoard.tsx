@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link2, Unlink2 } from "lucide-react";
 import { CardOverlay } from "./CardOverlay.js";
 import { CollectionGrid } from "./CollectionGrid.js";
 import { MenuSelect } from "../MenuSelect.js";
@@ -225,15 +226,7 @@ export function CompareBoard(props: {
           aria-label={props.state.linked ? "Search and sort are linked. Unlink them." : "Link search and sort on both sides"}
           onClick={() => props.onChange(setLinked(props.state, !props.state.linked))}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M9.5 14.5 14.5 9.5M8.2 11.3 6.4 13.1a3.5 3.5 0 0 0 5 5l1.8-1.8M15.8 12.7l1.8-1.8a3.5 3.5 0 0 0-5-5l-1.8 1.8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-            />
-          </svg>
+          {props.state.linked ? <Link2 size={18} aria-hidden="true" /> : <Unlink2 size={18} aria-hidden="true" />}
           {props.state.linked ? "Linked" : "Unlinked"}
         </button>
       </div>

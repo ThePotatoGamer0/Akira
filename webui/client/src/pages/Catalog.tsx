@@ -222,6 +222,7 @@ function Poster(props: {
 }
 
 export function CatalogPage(props: { fetchApi: FetchApi }) {
+  const toast = useToast();
   const { seriesSlug, characterSlug } = useParams();
   if (seriesSlug && characterSlug) {
     return <CharacterSheet seriesSlug={seriesSlug} characterSlug={characterSlug} fetchApi={props.fetchApi} />;
@@ -342,7 +343,6 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
   async function togglePin(row: CatalogSeries) {
     if (pinning) return;
     setPinning(row.id);
-    setError(null);
     try {
       const res = await props.fetchApi("/stats/tracked", {
         method: "POST",
@@ -351,12 +351,12 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't update that.");
+        toast(json.error ?? "Akira couldn't update that.", "error");
         return;
       }
       setSeries((current) => applyCatalogTrack(current, row.id, !row.tracked, order));
     } catch {
-      setError("Akira couldn't update that.");
+      toast("Akira couldn't update that.", "error");
     } finally {
       setPinning(null);
     }
@@ -365,7 +365,6 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
   async function toggleCharacterWatch(seriesSlug: string, character: { id: string; slug: string; name: string; wishlisted: boolean }) {
     if (wishing) return;
     setWishing(character.id);
-    setError(null);
     const watching = !character.wishlisted;
     try {
       const res = await props.fetchApi(
@@ -378,7 +377,7 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
       );
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't update that.");
+        toast(json.error ?? "Akira couldn't update that.", "error");
         return;
       }
       const nextCharacters = picked?.characters.map((row) =>
@@ -397,7 +396,7 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
         );
       }
     } catch {
-      setError("Akira couldn't update that.");
+      toast("Akira couldn't update that.", "error");
     } finally {
       setWishing(null);
     }
@@ -406,7 +405,6 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
   async function toggleSeriesWatch(row: CatalogSeries) {
     if (wishing || row.owned >= row.total) return;
     setWishing(row.id);
-    setError(null);
     const watching = !row.watchingMissing;
     try {
       const res = await props.fetchApi(`/lookup/series/${encodeURIComponent(row.slug)}/wishlist`, {
@@ -416,7 +414,7 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
       });
       const json = (await res.json()) as { watching?: boolean; error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't update that.");
+        toast(json.error ?? "Akira couldn't update that.", "error");
         return;
       }
       const next = json.watching ?? watching;
@@ -427,7 +425,7 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
         ),
       );
     } catch {
-      setError("Akira couldn't update that.");
+      toast("Akira couldn't update that.", "error");
     } finally {
       setWishing(null);
     }
@@ -586,6 +584,7 @@ function CharacterSheet(props: {
   fetchApi: FetchApi;
 }) {
   const navigate = useNavigate();
+  const toast = useToast();
   const [data, setData] = useState<CatalogCharacterDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [edition, setEdition] = useState(0);
@@ -648,7 +647,6 @@ function CharacterSheet(props: {
   async function toggleWatch() {
     if (!data) return;
     setBusy(true);
-    setError(null);
     try {
       const res = await props.fetchApi(
         `/lookup/series/${encodeURIComponent(props.seriesSlug)}/characters/${encodeURIComponent(props.characterSlug)}/wishlist`,
@@ -660,12 +658,12 @@ function CharacterSheet(props: {
       );
       const json = (await res.json()) as CatalogCharacterDetail & { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't update that.");
+        toast(json.error ?? "Akira couldn't update that.", "error");
         return;
       }
       setData(json);
     } catch {
-      setError("Akira couldn't update that.");
+      toast("Akira couldn't update that.", "error");
     } finally {
       setBusy(false);
     }

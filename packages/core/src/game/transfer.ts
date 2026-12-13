@@ -338,7 +338,7 @@ export async function acceptTransfer(offerId: string, discordId: string): Promis
       });
       return { offer: cancelled, changed: true };
     }
-    const value = offer.kind === "trade" && toCard ? (await offerVerdict(cardItem(fromCard), cardItem(toCard))).fromValue : 0;
+    const value = offer.kind === "trade" && toCard ? (await offerVerdict(cardItem(fromCard), cardItem(toCard), tx)).fromValue : 0;
     const receivedAt = new Date();
     await tx.card.update({ where: { id: fromCard.id }, data: { ownerId: offer.toUserId, tag: null, obtainedAt: receivedAt } });
     if (offer.kind === "trade" && toCard) {

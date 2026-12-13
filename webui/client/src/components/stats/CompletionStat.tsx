@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { readStatChoice, writeStatChoice } from "../../lib/statChoice.js";
 import type { CompletionRow, CompletionStats, Me } from "../../types/index.js";
 import { MenuSelect } from "../MenuSelect.js";
+import { useToast } from "../Toast.js";
 import { StatShell } from "./StatShell.js";
 
 function settleView(current: string, json: CompletionStats): string {
@@ -21,6 +22,7 @@ export function CompletionStat(props: {
   const [data, setData] = useState<CompletionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   const load = useCallback(
     async (id: string) => {
@@ -75,7 +77,6 @@ export function CompletionStat(props: {
   async function toggle(row: CompletionRow) {
     if (!mine) return;
     setBusy(true);
-    setError(null);
     try {
       const res = await props.fetchApi("/stats/tracked", {
         method: "POST",
@@ -84,12 +85,12 @@ export function CompletionStat(props: {
       });
       const json = (await res.json()) as CompletionStats & { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Akira couldn't update that.");
+        toast(json.error ?? "Akira couldn't update that.", "error");
         return;
       }
       if (userId === props.me.id) setData(json);
     } catch {
-      setError("Akira couldn't update that.");
+      toast("Akira couldn't update that.", "error");
     } finally {
       setBusy(false);
     }

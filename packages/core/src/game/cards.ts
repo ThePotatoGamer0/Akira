@@ -86,6 +86,8 @@ export async function lastGrabbedCard(discordId: string): Promise<string | null>
 
 /** Cards minted before short codes keep their long ids until the bot rewrites them. */
 export async function shortenLegacyCardCodes(): Promise<number> {
+  const done = await prisma.appMeta.findUnique({ where: { key: "legacyCardCodesShortened" } });
+  if (done?.value === "1") return 0;
   const cards = await prisma.card.findMany({ select: { id: true } });
   let changed = 0;
   for (const card of cards) {
@@ -112,6 +114,11 @@ export async function shortenLegacyCardCodes(): Promise<number> {
     });
     changed += 1;
   }
+  await prisma.appMeta.upsert({
+    where: { key: "legacyCardCodesShortened" },
+    create: { key: "legacyCardCodesShortened", value: "1" },
+    update: { value: "1" },
+  });
   return changed;
 }
 

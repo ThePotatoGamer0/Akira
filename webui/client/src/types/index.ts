@@ -18,6 +18,8 @@ export type Me = {
   milestoneProgress: number;
   passiveBitsBonus: number;
   isAdmin: boolean;
+  hasPassword: boolean;
+  avatarUrl: string | null;
 };
 
 export type CollectionCard = {

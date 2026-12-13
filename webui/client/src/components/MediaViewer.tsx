@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Copy, ExternalLink, ZoomIn } from "lucide-react";
 import { createPortal } from "react-dom";
 
 export type ViewMedia = {
@@ -71,31 +72,15 @@ async function copyImage(src: string): Promise<"image" | "link"> {
 }
 
 function IconZoom() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <ZoomIn size={20} aria-hidden="true" />;
 }
 
 function IconOpen() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path d="M14 5h5v5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 5 10 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M18 13.5V19H5V6h5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <ExternalLink size={20} aria-hidden="true" />;
 }
 
 function IconCopy() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <rect x="8" y="8" width="11" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M5 15V5h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Copy size={20} aria-hidden="true" />;
 }
 
 export function MediaViewer(props: { media: ViewMedia; onClose: () => void }) {

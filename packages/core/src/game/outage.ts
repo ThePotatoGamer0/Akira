@@ -93,23 +93,17 @@ export async function claimOutage(
 }
 
 const BEAT_MS = 60 * 1000;
+let beatTimer: NodeJS.Timeout | null = null;
 
 export function startOutageWatch(): void {
   void noteStartup().catch((err) => console.error("Outage check failed.", err));
-  const timer = setInterval(() => {
+  beatTimer = setInterval(() => {
     void beat().catch((err) => console.error("Outage heartbeat failed.", err));
   }, BEAT_MS);
-  timer.unref?.();
+  beatTimer.unref?.();
+}
 
-  let stopping = false;
-  const stop = () => {
-    if (stopping) return;
-    stopping = true;
-    clearInterval(timer);
-    void markCleanExit()
-      .catch((err) => console.error("Outage shutdown mark failed.", err))
-      .finally(() => process.exit(0));
-  };
-  process.once("SIGTERM", stop);
-  process.once("SIGINT", stop);
+export function stopOutageWatch(): void {
+  if (beatTimer) clearInterval(beatTimer);
+  beatTimer = null;
 }

@@ -20,3 +20,7 @@ docs/.astro/settings.json
 
 # Local database backups next to the dev database.
 prisma/*.db.*
+
+# Production database copies used for migration testing. Never commit these.
+/production/
+.env.turso-test

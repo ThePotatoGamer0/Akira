@@ -17,10 +17,13 @@ import { farmInternalRouter, farmRouter } from "./routes/farm.js";
 import { lookupRouter } from "./routes/lookup.js";
 import { allowsCrossSite, originAllowed, parseOriginList } from "./utils/origins.js";
 import { REPO_ROOT } from "./utils/repo-root.js";
-import { createSqliteSessionStore } from "./session-store.js";
+import { createSessionStore } from "./session-store.js";
+import { prisma } from "./db/client.js";
+import { webauthnConfig } from "./utils/webauthn.js";
 
 const app = express();
 const port = Number(process.env["WEBUI_SERVER_PORT"] ?? "3333");
+if (process.env["NODE_ENV"] === "production") webauthnConfig();
 const version = (() => {
   try {
     const manifest = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
@@ -66,7 +69,7 @@ app.use(
 
 app.use((_req, res, next) => {
   const fa =
-    process.env["WEBUI_FRAME_ANCESTORS"] ??
+    process.env["WEBUI_FRAME_ANCESTORS"] ||
     "'self' https://discord.com https://discordsays.com";
   res.setHeader("Content-Security-Policy", `frame-ancestors ${fa}`);
   next();
@@ -78,9 +81,10 @@ app.use(express.json());
 const sessionMiddleware = session({
   name: "akira.sid",
   secret: process.env["SESSION_SECRET"] ?? "dev-change-me",
-  store: createSqliteSessionStore(),
+  store: createSessionStore(),
   resave: false,
   saveUninitialized: false,
+  rolling: true,
   cookie: {
     httpOnly: true,
     sameSite: crossSite ? "none" : "lax",
@@ -129,7 +133,15 @@ app.use("/internal/farm", (req, res, next) => {
   next();
 }, farmInternalRouter);
 
-app.get("/health", (_req, res) => res.json({ ok: true, version, time: new Date().toISOString() }));
+app.get("/health", async (_req, res) => {
+  try {
+    await prisma.$queryRawUnsafe("SELECT 1");
+    res.json({ ok: true, version, time: new Date().toISOString() });
+  } catch (err) {
+    console.error("Health check failed.", err);
+    res.status(503).json({ ok: false, version, time: new Date().toISOString() });
+  }
+});
 
 // Return JSON (not Express HTML) so the browser client can always parse errors
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

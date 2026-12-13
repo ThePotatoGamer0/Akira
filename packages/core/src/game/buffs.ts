@@ -239,12 +239,13 @@ export function prestigePreview(claimed: number, progress: number): {
     };
   }
   const bitsLeft = Math.max(0, next.cost - progress);
-  const pay = `Waiting pays ${next.payout.toLocaleString("en-US")} bits`;
-  let waiting = `${bitsLeft.toLocaleString("en-US")} bits still to give. ${pay}.`;
-  if (next.step === 6) {
-    waiting = `${bitsLeft.toLocaleString("en-US")} bits still to give. ${pay}, and prestiging after that makes burns pay 1% more.`;
-  } else if (next.step > 6) {
-    waiting = `${bitsLeft.toLocaleString("en-US")} bits still to give. ${pay}, and adds that tier's permanent on top of every earlier one.`;
+  let waiting: string;
+  if (claimed < 5) {
+    waiting = `Prestige unlocks after stage 5. Stage ${next.step} needs ${bitsLeft.toLocaleString("en-US")} more bits and pays ${next.payout.toLocaleString("en-US")} bits.`;
+  } else {
+    const nextKind = prestigeKinds(next.step).at(-1);
+    waiting = "Prestige resets the milestone bar to stage 1.";
+    if (nextKind) waiting += ` Claiming stage ${next.step} first would add: ${prestigeLine(nextKind, 1)}`;
   }
   return { canPrestige: claimed >= 5, bitsLeft, waiting, keep };
 }
