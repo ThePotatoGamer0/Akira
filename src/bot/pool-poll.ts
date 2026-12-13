@@ -10,8 +10,9 @@ import {
 import { prisma } from "@akira/core/db/client.js";
 import { BUFF_KINDS, buffName, pollSlots, poolGoal, type BuffKind } from "@akira/core/game/buffs.js";
 import { resolveDropChannelId, resolvePoolChannelId } from "@akira/core/game/drops.js";
-import { parseServerBuffs, type PoolRollResult } from "@akira/core/game/live-buffs.js";
+import type { PoolRollResult } from "@akira/core/game/live-buffs.js";
 import { pollOptions, pollWinners, pollWinnersByKind } from "@akira/core/game/pool-poll.js";
+import { discordEmojiName, icon, iconSpec, type IconKey } from "@akira/core/utils/icons.js";
 
 const POLL_CHANNEL_TYPES = new Set<ChannelType>([
   ChannelType.GuildText,
@@ -21,15 +22,28 @@ const POLL_CHANNEL_TYPES = new Set<ChannelType>([
   ChannelType.AnnouncementThread,
 ]);
 
-export const NUMBER_EMOJI = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"] as const;
+const POLL_ICONS: readonly IconKey[] = ["slot-1", "slot-2", "slot-3", "slot-4"];
 
 export type StoredPoll = { channelId: string; messageId: string };
+
+function pollEmoji(index: number): string | null {
+  const key = POLL_ICONS[index];
+  return key ? icon(key) : null;
+}
+
+function pollEmojiMatches(name: string | null | undefined, index: number): boolean {
+  const key = POLL_ICONS[index];
+  if (!key) return false;
+  return name === discordEmojiName(key) || name === iconSpec(key).fallback;
+}
+
+function pollReaction(reactions: Message["reactions"]["cache"], index: number): MessageReaction | undefined {
+  return reactions.find((reaction) => pollEmojiMatches(reaction.emoji.name, index));
+}
 
 type PoolRow = {
   guildId: string;
   totalBits: number;
-  activeBuff: string | null;
-  buffExpiry: Date | null;
   pollMessage: string | null;
   pollDay: string | null;
   pollOptions: string | null;
@@ -55,19 +69,13 @@ function decodeOptions(raw: string | null | undefined): BuffKind[] {
   }
 }
 
-function activeBuffs(pool: PoolRow, now: Date): BuffKind[] {
-  return pool.buffExpiry && pool.buffExpiry.getTime() > now.getTime()
-    ? parseServerBuffs(pool.activeBuff)
-    : [];
-}
-
 function pollEmbed(goal: number, options: readonly BuffKind[]): EmbedBuilder {
   const intro =
     pollSlots(goal) >= 2
       ? "The top two buffs will be guaranteed when at least two options have votes. If only one option is voted for, the extra 25,000 bits carry into tomorrow's pot."
       : "The buff with the most votes is guaranteed in tonight's roll. If nobody votes, tonight spends 10,000 bits instead.";
   const lines = options
-    .map((kind, index) => `${NUMBER_EMOJI[index]} **${buffName(kind)}**`)
+    .map((kind, index) => `${pollEmoji(index) ?? ""} **${buffName(kind)}**`)
     .join("\n");
   return new EmbedBuilder()
     .setTitle(`Server pool vote — ${goal.toLocaleString("en-US")} goal`)
@@ -95,10 +103,10 @@ async function channelFor(client: Client, stored: StoredPoll) {
   return channel;
 }
 
-async function sendPoll(client: Client, pool: PoolRow, today: string, now: Date): Promise<boolean> {
+async function sendPoll(client: Client, pool: PoolRow, today: string): Promise<boolean> {
   const goal = poolGoal(pool.totalBits);
   if (goal < 25_000) return false;
-  const options = pollOptions(activeBuffs(pool, now));
+  const options = pollOptions();
   if (options.length === 0) return false;
   const channelId = (await resolvePoolChannelId(pool.guildId)) ?? (await resolveDropChannelId(pool.guildId));
   if (!channelId) return false;
@@ -115,7 +123,7 @@ async function sendPoll(client: Client, pool: PoolRow, today: string, now: Date)
     },
   });
   for (let index = 0; index < options.length; index += 1) {
-    const emoji = NUMBER_EMOJI[index];
+    const emoji = pollEmoji(index);
     if (emoji) await message.react(emoji).catch(() => undefined);
   }
   return true;
@@ -126,12 +134,20 @@ async function editPoll(
   stored: StoredPoll,
   goal: number,
   options: readonly BuffKind[],
+  addMissingReactions = false,
 ): Promise<boolean> {
   const channel = await channelFor(client, stored);
   if (!channel) return false;
   const message = await channel.messages.fetch(stored.messageId).catch(() => null);
   if (!message) return false;
   await message.edit({ embeds: [pollEmbed(goal, options)] });
+  if (addMissingReactions) {
+    for (let index = 0; index < options.length; index += 1) {
+      const emoji = pollEmoji(index);
+      if (!emoji || pollReaction(message.reactions.cache, index)) continue;
+      await message.react(emoji).catch(() => undefined);
+    }
+  }
   return true;
 }
 
@@ -147,18 +163,31 @@ export async function maybeOpenPoolPoll(client: Client, guildId: string, now = n
 
   if (pool.pollDay === today && stored) {
     const storedGoal = pool.pollGoal ?? 25_000;
-    if (goal <= storedGoal) return false;
-    const options = decodeOptions(pool.pollOptions);
+    const storedOptions = decodeOptions(pool.pollOptions);
+    const desiredOptions = pollOptions();
+    // Older deployments opened polls with only the buffs that were not already
+    // active. Keep those option numbers so existing reactions and votes stay
+    // attached, then append the missing choices and their reactions.
+    const missingOptions = desiredOptions.filter((kind) => !storedOptions.includes(kind));
+    const optionsChanged =
+      storedOptions.length > 0 &&
+      storedOptions.every((kind) => desiredOptions.includes(kind)) &&
+      missingOptions.length > 0;
+    if (goal <= storedGoal && !optionsChanged) return false;
+    const options = optionsChanged ? [...storedOptions, ...missingOptions] : storedOptions;
     // A native poll from an older deployment cannot be edited. Replace it with
-    // the numbered embed so the 50,000 wording is actually visible.
-    if (options.length > 0 && (await editPoll(client, stored, goal, options).catch(() => false))) {
-      await prisma.serverPool.update({ where: { guildId }, data: { pollGoal: goal } });
+    // the numbered embed so the wording is actually visible.
+    if (options.length > 0 && (await editPoll(client, stored, goal, options, optionsChanged).catch(() => false))) {
+      await prisma.serverPool.update({
+        where: { guildId },
+        data: { pollGoal: goal, pollOptions: JSON.stringify(options) },
+      });
       return true;
     }
     await closePoolPoll(client, guildId, stored, null);
   }
 
-  return sendPoll(client, { ...pool, pollMessage: null }, today, now);
+  return sendPoll(client, { ...pool, pollMessage: null }, today);
 }
 
 /**
@@ -183,7 +212,7 @@ export async function readPoolPoll(
     // because Akira lacks Manage Messages, a player still only gets one vote.
     const voters = await Promise.all(
       options.map(async (_kind, index) => {
-        const reaction = message.reactions.cache.find((item) => item.emoji.name === NUMBER_EMOJI[index]);
+        const reaction = pollReaction(message.reactions.cache, index);
         if (!reaction) return [];
         const users = await reaction.users.fetch({ limit: 100 }).catch(() => null);
         return users ? [...users.values()] : [];
@@ -252,9 +281,15 @@ export async function handlePoolPollReaction(
   reaction: MessageReaction | PartialMessageReaction,
   userId: string,
 ): Promise<boolean> {
-  const index = NUMBER_EMOJI.indexOf(reaction.emoji.name as (typeof NUMBER_EMOJI)[number]);
+  let index = -1;
+  for (let slot = 0; slot < POLL_ICONS.length; slot += 1) {
+    if (pollEmojiMatches(reaction.emoji.name, slot)) {
+      index = slot;
+      break;
+    }
+  }
   if (index < 0) return false;
-  // Drop grabs also use number reactions; only poll embeds need the database.
+  // Drop grabs also use slot icons; only poll embeds need the database.
   if (!reaction.message.embeds.some((embed) => embed.title?.startsWith("Server pool vote"))) return false;
   const pool = await prisma.serverPool.findFirst({
     where: { pollMessage: { endsWith: `/${reaction.message.id}` } },
@@ -264,7 +299,7 @@ export async function handlePoolPollReaction(
   if (index >= options.length) return false;
   for (let other = 0; other < options.length; other += 1) {
     if (other === index) continue;
-    const previous = reaction.message.reactions.cache.find((item) => item.emoji.name === NUMBER_EMOJI[other]);
+    const previous = pollReaction(reaction.message.reactions.cache, other);
     if (!previous) continue;
     const voters = await previous.users.fetch().catch(() => null);
     if (voters?.has(userId)) await previous.users.remove(userId).catch(() => undefined);

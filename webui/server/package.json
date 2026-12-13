@@ -1,6 +1,6 @@
 {
   "name": "akira-webui-server",
-  "version": "1.5.2",
+  "version": "1.5.2-hotfix",
   "private": true,
   "type": "module",
   "scripts": {

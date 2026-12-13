@@ -75,8 +75,9 @@ test("embed reaction counts pick the top one or two numbered options", () => {
   assert.deepEqual(pollWinnersByKind(options, [4, 4, 1], 1), ["grab_cooldown"]);
 });
 
-test("the poll leaves out active buffs and never asks about tracked pull", () => {
-  assert.deepEqual(pollOptions(["grab_cooldown", "tracked_pull"]), [
+test("the poll always offers all four tier buffs and never asks about tracked pull", () => {
+  assert.deepEqual(pollOptions(), [
+    "grab_cooldown",
     "drop_cooldown",
     "shiny_luck",
     "four_cards",

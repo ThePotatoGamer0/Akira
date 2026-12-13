@@ -31,7 +31,7 @@ The buff lasts 24 hours.
 Above the tiers, three goals change what the pot buys.
 
 - **10,000 bits.** The night's buffs include **tracked pull**. It is a server buff, so everyone gets it while it runs: each drop leans toward the series its own player tracks, five times as heavily as any other series. A player who tracks nothing drops as usual.
-- **25,000 bits.** A numbered poll opens in the server's pool channel and closes at midnight UTC. Each player gets one reaction vote. The winning buff is guaranteed in the roll. The other buff is still chosen at random, and it is never the same one twice.
+- **25,000 bits.** A numbered poll opens in the server's pool channel and closes at midnight UTC. Each player gets one reaction vote. The winning buff is guaranteed in the roll. The other buff is still chosen at random, and it is never the same one twice. All four tier buffs are always on the ballot, including one that is still running from last night, because tonight's roll replaces it.
 - **50,000 bits.** The same poll message is updated in place. When at least two options have votes, both of the top two buffs are guaranteed, with no random pick. If only one option has votes, the night spends only 25,000 and carries the other 25,000 into tomorrow's pot.
 
 If a 25,000 poll gets no votes at all, that night spends only 10,000 and carries the remaining 15,000. Akira never spends a goal the poll did not actually fill.

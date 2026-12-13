@@ -4,13 +4,13 @@ import { poolChoices, type BuffKind } from "./buffs.js";
 export type PollAnswer = { id: number; text: string; voteCount: number };
 
 /**
- * What a server votes on: every buff a tier-4 pot could roll, minus the ones the
- * server already has running. Tracked pull is always added by the 10,000 goal,
- * so it is not a useful poll option.
+ * What a server votes on: every buff a tier-4 pot could roll. A buff that is
+ * running from last night is still a valid choice, because tonight's roll
+ * replaces it. Tracked pull is always added by the 10,000 goal, so it is not a
+ * poll option.
  */
-export function pollOptions(active: readonly BuffKind[] = []): BuffKind[] {
-  const held = new Set(active);
-  return poolChoices(4).filter((kind) => !held.has(kind));
+export function pollOptions(): BuffKind[] {
+  return poolChoices(4);
 }
 
 function kindOf(text: string): BuffKind | null {
