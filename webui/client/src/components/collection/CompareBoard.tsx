@@ -17,7 +17,7 @@ const PAGE_SIZE = 24;
 
 type Player = { id: string; name: string };
 
-type Want = "1" | "owner" | null;
+type Want = string | null;
 
 function slicePath(side: CompareSide, want: Want, offset: number, limit: number): string {
   const params = new URLSearchParams({
@@ -26,7 +26,7 @@ function slicePath(side: CompareSide, want: Want, offset: number, limit: number)
     order: side.order,
   });
   if (side.q) params.set("q", side.q);
-  if (side.want && want) params.set("want", want);
+  if (side.want && want) params.set("wantUser", want);
   return `/collection/${side.userId}?${params.toString()}`;
 }
 
@@ -152,9 +152,9 @@ function ComparePane(props: {
         <p className="webui-muted collection-pending">No cards yet.</p>
       ) : slice && slice.total === 0 && wantsBy ? (
         <p className="webui-muted collection-pending">
-          {wantsBy === "1"
-            ? `Nothing here is on ${props.otherName}'s wishlist.`
-            : `Nothing here is on your wishlist.`}
+          {wantsBy === props.me.id
+            ? "Nothing here is on your wishlist."
+            : `Nothing here is on ${props.otherName}'s wishlist.`}
         </p>
       ) : (
         <CollectionGrid
@@ -242,7 +242,7 @@ export function CompareBoard(props: {
           <ComparePane
             side="left"
             state={props.state.left}
-            want={wantQuery(props.state, "left", props.me.id)}
+            want={wantQuery(props.state, "left")}
             otherName={
               props.players.find((player) => player.id === otherPlayer(props.state, "left"))?.name ?? "that player"
             }
@@ -256,7 +256,7 @@ export function CompareBoard(props: {
           <ComparePane
             side="right"
             state={props.state.right}
-            want={wantQuery(props.state, "right", props.me.id)}
+            want={wantQuery(props.state, "right")}
             otherName={
               props.players.find((player) => player.id === otherPlayer(props.state, "right"))?.name ?? "that player"
             }

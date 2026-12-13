@@ -19,6 +19,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Read build metadata
+        id: build-meta
+        run: echo "time=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+
       # Sets up QEMU emulator so the AMD64 runner can build ARM64 layers
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -42,4 +46,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           # Disables the feature causing the 'unknown/unknown' tag
           provenance: false
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            BUILD_TIME=${{ steps.build-meta.outputs.time }}
           tags: ghcr.io/thepotatogamer0/akira-bot:latest

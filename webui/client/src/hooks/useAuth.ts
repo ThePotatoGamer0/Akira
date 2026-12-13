@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiFetch, apiIsUp } from "../lib/api.js";
+import { apiFetch, apiIsUp, apiProbe } from "../lib/api.js";
 import { applyCollectionPrefs } from "../lib/collectionPrefs.js";
 import { clearCachedMe, readCachedMe, writeCachedMe } from "../lib/offlineCache.js";
 import type { Me } from "../types/index.js";
@@ -64,6 +64,12 @@ export function useAuth() {
     (path: string, init?: RequestInit) =>
       apiFetch(path, init, isDiscordActivity ? activityToken : undefined),
     [isDiscordActivity, activityToken, apiUp],
+  );
+
+  const probeApi = useCallback(
+    (path: string, init?: RequestInit) =>
+      apiProbe(path, init, isDiscordActivity ? activityToken : undefined),
+    [isDiscordActivity, activityToken],
   );
 
   useEffect(() => {
@@ -164,6 +170,7 @@ export function useAuth() {
     refreshMe,
     checkConnection,
     fetchApi,
+    probeApi,
     liveRev,
   };
 }

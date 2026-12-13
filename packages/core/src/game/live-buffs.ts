@@ -9,9 +9,9 @@ import {
   missedMidnight,
   nextMilestone,
   pickGoalBuffs,
+  pollSlots,
   poolChoices,
   poolGoal,
-  poolSpend,
   poolTier,
   prestigeKinds,
   prestigeLine,
@@ -266,19 +266,38 @@ export async function rollServerPool(
   if (!pool || !missedMidnight(pool.lastReset, now)) return null;
   // Tier comes from the live pot. Goals only change spend/carry once the pot hits 10k.
   const tier = poolTier(pool.totalBits);
-  const goal = poolGoal(pool.totalBits);
+  const requestedGoal = poolGoal(pool.totalBits);
   if (tier === 0) {
     // Under 500: nothing is bought and the bits stay for another night.
     await prisma.serverPool.update({
       where: { guildId },
-      data: { lastReset: now, carriedBits: 0, pollMessage: null },
+      data: { lastReset: now, carriedBits: 0, pollMessage: null, pollOptions: null, pollGoal: null },
     });
     return { guildId, spent: false, tier: 0, goal: 0, pot: pool.totalBits, carried: 0, buffs: [] };
   }
+  // Pay only for the part of the goal the poll actually filled. A 50k night
+  // with one voted buff behaves like 25k and carries the other 25k; a 25k night
+  // with no votes falls back to the 10k tracked pull.
+  // Tracked pull is already guaranteed from the 10,000 goal, so it can never
+  // count as a poll slot even if an old native poll returns it.
+  const winners = (poll?.winners ?? []).filter((kind) => kind !== "tracked_pull");
+  const votedSlots = winners.slice(0, pollSlots(requestedGoal)).length;
+  const goal =
+    requestedGoal >= 50_000
+      ? votedSlots >= 2
+        ? 50_000
+        : votedSlots >= 1
+          ? 25_000
+          : 10_000
+      : requestedGoal >= 25_000
+        ? votedSlots >= 1
+          ? 25_000
+          : 10_000
+        : requestedGoal;
   // Below the first goal the night still rolls and empties the pot, same as before the goals.
-  const spend = goal === 0 ? { goal: 0, spent: pool.totalBits, carried: 0 } : poolSpend(pool.totalBits);
-  const buffs = pickGoalBuffs(goal, tier, rng, poll?.winners ?? []);
-  if (goal >= 10_000) buffs.push("tracked_pull");
+  const spend = goal === 0 ? { goal: 0, spent: pool.totalBits, carried: 0 } : { goal, spent: goal, carried: pool.totalBits - goal };
+  const buffs = pickGoalBuffs(goal, tier, rng, winners);
+  if (goal >= 10_000 && !buffs.includes("tracked_pull")) buffs.push("tracked_pull");
   await prisma.serverPool.update({
     where: { guildId },
     data: {
@@ -289,6 +308,8 @@ export async function rollServerPool(
       buffTier: tier,
       buffExpiry: new Date(now.getTime() + POOL_BUFF_MS),
       pollMessage: null,
+      pollOptions: null,
+      pollGoal: null,
     },
   });
   return { guildId, spent: true, tier, goal: spend.goal, pot: pool.totalBits, carried: spend.carried, buffs };

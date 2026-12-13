@@ -10,7 +10,11 @@ import {
   shouldUseCache,
 } from "./offlineCache.js";
 
-const configuredApiBase = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+// Optional access keeps this module importable by plain Node tests; Vite always
+// supplies import.meta.env in the real client build.
+const configuredApiBase = (
+  (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? ""
+).replace(/\/$/, "");
 
 /** Must match the Activities → URL Mappings prefix whose target is the API host. */
 export const API_PROXY_PREFIX = "/api";
@@ -93,6 +97,51 @@ export async function apiFetch(
     if (!cacheableGet(path, init)) return nappingMutationResponse();
     return nappingMutationResponse();
   }
+}
+
+/**
+ * A raw request for the About page. It deliberately skips the offline cache and
+ * the napping fallback, so a debug probe reports what the API really answered.
+ */
+export async function apiProbe(
+  path: string,
+  init?: RequestInit,
+  activityToken?: string,
+): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  if (activityToken) headers.set("Authorization", `Bearer ${activityToken}`);
+  return fetch(apiUrl(path), {
+    ...init,
+    headers,
+    cache: "no-store",
+    credentials: activityToken ? "omit" : "include",
+  });
+}
+
+/** What the About page shows, and what the debug export records, about the API URL. */
+export function apiDebugInfo(): {
+  configuredBase: string;
+  proxyMode: boolean;
+  liveBase: string;
+  healthUrl: string;
+  healthAbsolute: string;
+} {
+  const healthUrl = apiUrl("/health");
+  let healthAbsolute = healthUrl;
+  if (typeof window !== "undefined") {
+    try {
+      healthAbsolute = new URL(healthUrl, window.location.href).toString();
+    } catch {
+      /* Keep the relative path. */
+    }
+  }
+  return {
+    configuredBase: configuredApiBase,
+    proxyMode: onDiscordActivityProxy(),
+    liveBase: liveApiBase(),
+    healthUrl,
+    healthAbsolute,
+  };
 }
 
 /** True when GET /health returns `{ ok: true }`. A dropped connection counts as down. */

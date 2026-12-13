@@ -19,6 +19,7 @@ import type {
   CatalogCharacterCard,
   CatalogCharacterDetail,
   CatalogCover,
+  CatalogOverall,
   CatalogSearchHit,
   CatalogSeries,
   CatalogSeriesDetail,
@@ -234,6 +235,7 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [series, setSeries] = useState<CatalogSeries[]>([]);
+  const [overall, setOverall] = useState<CatalogOverall | null>(null);
   const [hits, setHits] = useState<CatalogSearchHit[]>([]);
   const [picked, setPicked] = useState<CatalogSeriesDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -264,13 +266,19 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
     void props
       .fetchApi(path)
       .then(async (res) => {
-        const json = (await res.json()) as { series?: CatalogSeries[]; characters?: CatalogSearchHit[]; error?: string };
+        const json = (await res.json()) as {
+          series?: CatalogSeries[];
+          characters?: CatalogSearchHit[];
+          overall?: CatalogOverall;
+          error?: string;
+        };
         if (cancelled) return;
         if (!res.ok) {
           setError(json.error ?? "Akira couldn't load the catalog.");
           return;
         }
         setSeries(json.series ?? []);
+        setOverall(json.overall ?? null);
         setHits(json.characters ?? []);
         setError(null);
       })
@@ -426,19 +434,32 @@ function SeriesIndex(props: { fetchApi: FetchApi }) {
   }
 
   const filterName = picked?.name ?? (seriesSlug ? "Series" : null);
-  const countLabel = loading
-    ? "…"
-    : picked
-      ? `${picked.percent}% · ${picked.owned} / ${picked.total}`
-      : `${series.length} series`;
+  const countLabel = loading ? "…" : picked ? `${picked.percent}% · ${picked.owned} / ${picked.total}` : null;
+  const overallLabel = overall
+    ? `${overall.percent}% · ${overall.owned} / ${overall.total} characters · ${overall.seriesCount} series`
+    : `${series.length} series`;
 
   return (
     <div className="catalog-page">
-      <div className="collection-head">
+      <div className="collection-head catalog-head">
         <h2 className="page-title">
           <span className="gradient-text">Characters</span>
         </h2>
-        <p className="collection-count">{countLabel}</p>
+        {countLabel ? (
+          <p className="collection-count">{countLabel}</p>
+        ) : overall ? (
+          <p className="collection-count catalog-overall" aria-label={`${overall.percent} percent, ${overall.owned} of ${overall.total} characters, ${overall.seriesCount} series`}>
+            <span className="catalog-overall__percent">{overall.percent}%</span>
+            <span className="catalog-overall__characters">
+              {" "}· {overall.owned} / {overall.total} characters
+            </span>
+            <span className="catalog-overall__series">
+              {" "}· {overall.seriesCount} series
+            </span>
+          </p>
+        ) : (
+          <p className="collection-count">{overallLabel}</p>
+        )}
       </div>
       {seriesSlug ? null : (
         <p className="catalog-lead">Pin a show to keep it at the top. Click a series to filter characters.</p>

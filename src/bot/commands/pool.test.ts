@@ -23,12 +23,12 @@ test("the tracked pull is never listed among the buffs that roll", () => {
   }
 });
 
-test("25k says the poll leaves one slot to roll", () => {
+test("25k says a missing vote falls back to the 10k goal", () => {
   const lines = poolOutlook(30_000, ALL);
-  assert.equal(lines[1], "Choose at random: the slot the poll does not pick.");
+  assert.equal(lines[1], "Poll: the winning buff is guaranteed; with no votes, tonight falls back to 10,000.");
 });
 
-test("50k says nothing is left to roll", () => {
+test("50k says the extra 25k carries unless two options are voted for", () => {
   const lines = poolOutlook(70_000, ALL);
-  assert.equal(lines[1], "Choose at random: none. The poll's top two are guaranteed.");
+  assert.equal(lines[1], "Poll: the top two are guaranteed when two options get votes; otherwise the extra 25,000 carries.");
 });

@@ -15,31 +15,29 @@ function board(leftPlayer: string, rightPlayer: string, want = false): CompareSt
 
 test("your binder looks for what the other player wants", () => {
   const state = board(me, them);
-  assert.equal(wantQuery(state, "left", me), "owner");
+  assert.equal(wantQuery(state, "left"), them);
 });
 
 test("their binder looks for what you want", () => {
   const state = board(me, them);
-  assert.equal(wantQuery(state, "right", me), "1");
+  assert.equal(wantQuery(state, "right"), me);
 });
 
-test("the role follows the player, not the side", () => {
+test("the wishlist follows the other board, not the signed-in player", () => {
   const state = board(them, me);
-  assert.equal(wantQuery(state, "left", me), "1");
-  assert.equal(wantQuery(state, "right", me), "owner");
+  assert.equal(wantQuery(state, "left"), me);
+  assert.equal(wantQuery(state, "right"), them);
 });
 
 test("the same player on both boards has no wishlist to compare", () => {
-  assert.equal(wantQuery(board(me, me), "left", me), null);
-  assert.equal(wantQuery(board(them, them), "right", me), null);
+  assert.equal(wantQuery(board(me, me), "left"), null);
+  assert.equal(wantQuery(board(them, them), "right"), null);
 });
 
 test("an unrelated watcher still compares against the other board's owner", () => {
-  // Signed in as someone who is on neither board: whichever binder you show,
-  // the toggle reads the wishlist of the player beside it.
   const state = board("player-a", "player-b");
-  assert.equal(wantQuery(state, "left", me), "owner");
-  assert.equal(wantQuery(state, "right", me), "owner");
+  assert.equal(wantQuery(state, "left"), "player-b");
+  assert.equal(wantQuery(state, "right"), "player-a");
 });
 
 test("changing the player clears a stale wishlist toggle", () => {

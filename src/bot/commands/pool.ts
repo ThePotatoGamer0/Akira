@@ -27,8 +27,8 @@ export function poolOutlook(bits: number, choices: readonly string[]): string[] 
       ? `Tonight: always ${buffName("tracked_pull")}, plus ${slots} of ${pickable.join(", ")}.`
       : `Tonight: ${slots} of ${pickable.join(", ")}.`,
   ];
-  if (goal >= 50_000) lines.push("Choose at random: none. The poll's top two are guaranteed.");
-  else if (goal >= 25_000) lines.push("Choose at random: the slot the poll does not pick.");
+  if (goal >= 50_000) lines.push("Poll: the top two are guaranteed when two options get votes; otherwise the extra 25,000 carries.");
+  else if (goal >= 25_000) lines.push("Poll: the winning buff is guaranteed; with no votes, tonight falls back to 10,000.");
   return lines;
 }
 
@@ -43,7 +43,7 @@ function poolText(view: Awaited<ReturnType<typeof economySnapshot>>): string {
   lines.push(
     ...poolOutlook(view.pool.totalBits, view.pool.choices),
     `Live: ${live}`,
-    `At ${POLL_GOAL.toLocaleString("en-US")} bits the server votes on a buff; at 50,000 it takes the top two.`,
+    `At ${POLL_GOAL.toLocaleString("en-US")} bits the server votes on a buff; at 50,000 it takes the top two when two options get votes.`,
     `Give bits with \`/pool give\`. That also fills your milestone bar.`,
   );
   return lines.join("\n");

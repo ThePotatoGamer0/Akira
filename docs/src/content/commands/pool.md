@@ -8,7 +8,7 @@ command: pool
 
 **/pool give** moves bits from you into the pot. The same amount fills your [milestone bar](/economy/personal-milestone). `give` needs a whole number of bits, at least 1.
 
-**/pool channel** is for admins. It picks the channel where the [poll](/economy/server-pool) goes once the pot passes 25,000 bits.
+**/pool channel** is for admins. It picks the channel where the numbered [poll](/economy/server-pool) goes once the pot passes 25,000 bits. The same message is updated if the pot later reaches 50,000.
 
 On the website, the Economy page has the same pot and a box for the gift.
 

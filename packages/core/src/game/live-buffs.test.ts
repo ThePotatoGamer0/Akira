@@ -106,6 +106,33 @@ test("50,000 takes both poll winners with no random slot", async () => {
   assert.equal(result?.carried, 20_000);
 });
 
+test("50,000 with one voted buff spends 25,000 and carries the rest", async () => {
+  const guildId = await pool(50_000);
+  const result = await live.rollServerPool(guildId, morning, () => 0.3, { winners: ["four_cards"] });
+  assert.equal(result?.goal, 25_000);
+  assert.equal(result?.carried, 25_000);
+  assert.ok(result?.buffs.includes("four_cards"));
+  assert.ok(result?.buffs.includes("tracked_pull"));
+  const row = await prisma.serverPool.findUniqueOrThrow({ where: { guildId } });
+  assert.equal(row.totalBits, 25_000);
+});
+
+test("25,000 with no votes falls back to 10,000 and carries the rest", async () => {
+  const guildId = await pool(25_000);
+  const result = await live.rollServerPool(guildId, morning, () => 0.3);
+  assert.equal(result?.goal, 10_000);
+  assert.equal(result?.carried, 15_000);
+  assert.ok(result?.buffs.includes("tracked_pull"));
+  const row = await prisma.serverPool.findUniqueOrThrow({ where: { guildId } });
+  assert.equal(row.totalBits, 15_000);
+});
+
+test("a poll winner of tracked pull is not added twice", async () => {
+  const guildId = await pool(31_250);
+  const result = await live.rollServerPool(guildId, morning, () => 0.3, { winners: ["tracked_pull", "four_cards"] });
+  assert.equal(result?.buffs.filter((kind) => kind === "tracked_pull").length, 1);
+});
+
 test("a pot that already rolled today is left alone", async () => {
   const guildId = await pool(12_000, { lastReset: new Date("2026-11-02T00:00:01.000Z") });
   assert.equal(await live.rollServerPool(guildId, morning, () => 0.5), null);

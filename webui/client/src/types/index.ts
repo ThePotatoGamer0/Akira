@@ -97,6 +97,13 @@ export type CatalogCover = {
   v?: number;
 };
 
+export type CatalogOverall = {
+  owned: number;
+  total: number;
+  percent: number;
+  seriesCount: number;
+};
+
 export type CatalogSeries = {
   id: string;
   name: string;

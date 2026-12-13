@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { anyCooldownReady, nextAnnouncements, readyKey, showsReadyDot, timerIsReady, type TimerReady } from "./cooldowns.js";
+import {
+  anyCooldownReady,
+  clearUnready,
+  markSeen,
+  nextAnnouncements,
+  showsReadyDot,
+  timerIsReady,
+  type TimerReady,
+} from "./cooldowns.js";
 
 const T0 = 1_800_000_000_000;
 const none: TimerReady = { drop: false, grab: false, daily: false };
@@ -51,22 +59,32 @@ test("a timer the server calls ready stays ready even if the local clock is behi
 
 test("opening the clock clears the dot, and only a new ending brings it back", () => {
   const drop = { drop: true, grab: false, daily: false };
-  // Nothing ready: no dot, nothing to dismiss.
-  assert.equal(showsReadyDot(none, null), false);
+  // Nothing ready: no dot, nothing to see.
+  assert.equal(showsReadyDot(none, none), false);
   // A drop ends: dot on.
-  assert.equal(showsReadyDot(drop, null), true);
-  // The player opens the clock: dismissed for exactly that set.
-  const seen = readyKey(drop);
+  assert.equal(showsReadyDot(drop, none), true);
+  // The player opens the clock: every ready timer is seen.
+  const seen = markSeen(none, drop);
   assert.equal(showsReadyDot(drop, seen), false);
   // Later polls with the same ready set keep it off.
   assert.equal(showsReadyDot({ drop: true, grab: false, daily: false }, seen), false);
-  // A second cooldown ends: dot comes back with a different set.
+  // A second cooldown ends: only the new one lights the dot.
   assert.equal(showsReadyDot({ drop: true, grab: true, daily: false }, seen), true);
-  // The dismissed drop is used and finishes again while the grab is still ready:
-  // the set changed back, so it reads as new.
-  assert.equal(showsReadyDot(drop, readyKey({ drop: true, grab: true, daily: false })), true);
+  assert.equal(showsReadyDot({ drop: true, grab: true, daily: false }, markSeen(seen, { drop: true, grab: true, daily: false })), false);
 });
 
-test("an empty ready set has a stable key", () => {
-  assert.equal(readyKey(none), "");
+test("using a cooldown does not relight the dot for another ready timer", () => {
+  const both = { drop: true, grab: true, daily: false };
+  const seen = markSeen(none, both);
+  // Drop is used while Grab is still ready. Nothing new ended.
+  const afterUse = clearUnready(seen, { drop: false, grab: true, daily: false });
+  assert.equal(showsReadyDot({ drop: false, grab: true, daily: false }, afterUse), false);
+  // Drop ends again later: that is a new ending, so the dot returns.
+  assert.equal(showsReadyDot(both, afterUse), true);
+});
+
+test("zero-vote timers stay unseen without creating a dot", () => {
+  const seen = clearUnready(none, none);
+  assert.equal(anyCooldownReady(none), false);
+  assert.equal(showsReadyDot(none, seen), false);
 });

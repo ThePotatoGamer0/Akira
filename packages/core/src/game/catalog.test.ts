@@ -8,6 +8,7 @@ import {
 } from "../../../../webui/client/src/lib/catalogView.ts";
 import {
   applyCatalogTrack,
+  catalogOverall,
   pickCoverCharacter,
   seriesPosterUrl,
   sortCatalogSeries,
@@ -15,6 +16,14 @@ import {
   sortSeriesCharacters,
   watchingAllMissing,
 } from "./catalog.js";
+
+test("overall completion counts every character and series", () => {
+  assert.deepEqual(catalogOverall([
+    { owned: 3, total: 10 },
+    { owned: 1, total: 4 },
+  ]), { owned: 4, total: 14, percent: 29, seriesCount: 2 });
+  assert.deepEqual(catalogOverall([]), { owned: 0, total: 0, percent: 0, seriesCount: 0 });
+});
 
 test("series covers prefer a MAIN character, then the first name", () => {
   const supporting = { role: "SUPPORTING", name: "Aoi", slug: "aoi", variants: [{ id: "aoi-base", name: "Aoi", image: "base.png" }] };

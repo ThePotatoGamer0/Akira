@@ -22,15 +22,14 @@ export function otherPlayer(state: CompareState, side: "left" | "right"): string
 }
 
 /**
- * What a side's Wished button looks for: the other board's player. Comparing
- * your binder against theirs shows what they want from you, and their binder
- * against yours shows what you want from them — the two halves of a trade.
+ * Whose wishlist a side's Wished button reads: the other board's player.
+ * Comparing your binder against theirs shows what they want from you, and
+ * their binder against yours shows what you want from them — the two halves of
+ * a trade. Both boards on the same player has nothing to filter by.
  */
-export function wantQuery(state: CompareState, side: "left" | "right", meId: string): "1" | "owner" | null {
+export function wantQuery(state: CompareState, side: "left" | "right"): string | null {
   const other = otherPlayer(state, side);
-  // Both boards on the same player has nothing to compare, so nothing to trade either.
-  if (other === state[side].userId) return null;
-  return other === meId ? "1" : "owner";
+  return other === state[side].userId ? null : other;
 }
 
 /** Which side of the other board a compare state mirrors. */

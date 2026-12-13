@@ -1,4 +1,5 @@
 import "dotenv/config";
+import fs from "node:fs";
 import path from "node:path";
 import cors from "cors";
 import express from "express";
@@ -20,6 +21,16 @@ import { createSqliteSessionStore } from "./session-store.js";
 
 const app = express();
 const port = Number(process.env["WEBUI_SERVER_PORT"] ?? "3333");
+const version = (() => {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      version?: unknown;
+    };
+    return typeof manifest.version === "string" ? manifest.version : "unknown";
+  } catch {
+    return "unknown";
+  }
+})();
 
 const defaultOrigins = [
   "https://discord.com",
@@ -118,7 +129,7 @@ app.use("/internal/farm", (req, res, next) => {
   next();
 }, farmInternalRouter);
 
-app.get("/health", (_req, res) => res.json({ ok: true }));
+app.get("/health", (_req, res) => res.json({ ok: true, version, time: new Date().toISOString() }));
 
 // Return JSON (not Express HTML) so the browser client can always parse errors
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

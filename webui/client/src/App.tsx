@@ -17,6 +17,7 @@ import { AdminPage } from "./pages/Admin.js";
 import { CooldownClock } from "./components/CooldownClock.js";
 import { SettingsPage } from "./pages/Settings.js";
 import { ChannelPage } from "./pages/Channel.js";
+import { AboutPage } from "./pages/About.js";
 import { LegalFooter } from "./lib/legalLinks.js";
 import { chromeLayout, type ChromeLayout } from "./lib/chromeLayout.js";
 import { clearDeviceAccount } from "./lib/offlineCache.js";
@@ -148,6 +149,22 @@ export function App() {
     return (
       <WebUiShell compact>
         <CompactActivity name={auth.me?.displayName} loading={auth.loading} error={auth.error} />
+      </WebUiShell>
+    );
+  }
+
+  // Public on purpose: a player who cannot sign in still needs a way to export
+  // the details that explain why.
+  if (location.pathname === "/about" || location.pathname === "/about/") {
+    return (
+      <WebUiShell roomy>
+        <AboutPage
+          me={auth.me}
+          apiUp={auth.apiUp}
+          loading={auth.loading}
+          isDiscordActivity={auth.isDiscordActivity}
+          probeApi={auth.probeApi}
+        />
       </WebUiShell>
     );
   }

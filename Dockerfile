@@ -47,6 +47,8 @@ RUN node scripts/slim-runtime.mjs \
   && npm cache clean --force
 
 FROM node:22-bookworm-slim
+ARG GIT_COMMIT=unknown
+ARG BUILD_TIME=unknown
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -59,6 +61,8 @@ ENV DATABASE_URL=file:/data/akira.db
 ENV WEBUI_SERVER_PORT=3333
 ENV AKIRA_INTERNAL_PORT=3847
 ENV BOT_INTERNAL_URL=http://127.0.0.1:3847
+ENV AKIRA_GIT_COMMIT=$GIT_COMMIT
+ENV AKIRA_BUILD_TIME=$BUILD_TIME
 
 # Only what runs: compiled JavaScript, production node_modules, and the data the bot reads.
 # The package.json files stay because they mark each package as ES modules, and node_modules/@akira/core

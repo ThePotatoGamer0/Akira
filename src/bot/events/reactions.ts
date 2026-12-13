@@ -16,6 +16,7 @@ import { GameError } from "@akira/core/game/errors.js";
 import { isInitLocked } from "@akira/core/utils/init-lock.js";
 import { grabNoticeText } from "../grab-notices.js";
 import { hostIsInGuild, privateServerMessage } from "../host-gate.js";
+import { handlePoolPollReaction } from "../pool-poll.js";
 import { queueCooldownReminder } from "../reminder-schedule.js";
 import { sendWishlistReceipt } from "../wishlist-dm.js";
 
@@ -91,10 +92,11 @@ async function onReaction(
   user: User | PartialUser,
 ): Promise<void> {
   if (user.bot || isInitLocked()) return;
-  if (!positionFromEmoji(reaction.emoji.name)) return;
   if (reaction.partial) await reaction.fetch();
   if (reaction.message.partial) await reaction.message.fetch();
   if (user.partial) await user.fetch();
   if (reaction.message.partial || user.partial) return;
+  if (await handlePoolPollReaction(reaction, user.id)) return;
+  if (!positionFromEmoji(reaction.emoji.name)) return;
   await performGrab(client, reaction.message, reaction.emoji.name, user);
 }

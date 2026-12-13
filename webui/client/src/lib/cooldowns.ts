@@ -63,20 +63,35 @@ export function anyCooldownReady(ready: TimerReady): boolean {
   return TIMER_KEYS.some((key) => ready[key]);
 }
 
-/** The set of ready timers, as a stable key. */
-export function readyKey(ready: TimerReady): string {
-  return TIMER_KEYS.filter((key) => ready[key]).join(",");
+/** Mark every timer that is ready now as seen. */
+export function markSeen(seen: TimerReady, ready: TimerReady): TimerReady {
+  return {
+    drop: seen.drop || ready.drop,
+    grab: seen.grab || ready.grab,
+    daily: seen.daily || ready.daily,
+  };
+}
+
+/**
+ * Forget a timer the moment it stops being ready. Using a cooldown starts it
+ * again, so its next ending has to be allowed to light the dot even if the
+ * previous ending was already seen.
+ */
+export function clearUnready(seen: TimerReady, ready: TimerReady): TimerReady {
+  return {
+    drop: ready.drop ? seen.drop : false,
+    grab: ready.grab ? seen.grab : false,
+    daily: ready.daily ? seen.daily : false,
+  };
 }
 
 /**
  * Whether the header dot should show.
  *
- * A ready timer lights it until the player has looked: opening the clock counts
- * as seeing whatever ended, so `dismissed` holds the ready set that was read. It
- * comes back only when the ready set changes — another cooldown ends, or one the
- * player dismissed is used and finishes again.
+ * The dot is per timer, not per ready set: opening the clock marks the timers
+ * that are ready as seen, and using one of those timers clears only its mark.
+ * That way using Drop while Grab is also ready cannot make the dot look new.
  */
-export function showsReadyDot(ready: TimerReady, dismissed: string | null): boolean {
-  if (!anyCooldownReady(ready)) return false;
-  return readyKey(ready) !== dismissed;
+export function showsReadyDot(ready: TimerReady, seen: TimerReady): boolean {
+  return TIMER_KEYS.some((key) => ready[key] && !seen[key]);
 }

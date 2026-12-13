@@ -526,16 +526,17 @@ collectionRouter.get("/:userId", async (req, res) => {
   const q = queryParam(req.query["q"]).trim().slice(0, 80);
   const order = collectionOrder(queryParam(req.query["order"]));
   const prefilter = collectionPrefilter(q);
-  // "want=1" keeps the cards the viewer is watching. "want=owner" keeps the cards
-  // the collection's owner is watching, which is what makes a trade finder: on
-  // your own binder it shows what the other player wants from you.
+  // "want=1" keeps the cards the viewer is watching, which is the single-binder
+  // wishlist finder. "wantUser" names any player, which compare mode uses so each
+  // board reads the player on the other side. "owner" stays as the old fallback.
   const want = queryParam(req.query["want"]);
+  const wantUser = queryParam(req.query["wantUser"]).trim();
   const ownerWanted = want === "owner";
   if (want && want !== "1" && !ownerWanted) {
     res.status(400).json({ error: "want must be 1 or owner." });
     return;
   }
-  const wantBy = ownerWanted ? owner.id : want === "1" ? req.user!.id : null;
+  const wantBy = wantUser || (ownerWanted ? owner.id : want === "1" ? req.user!.id : null);
   const wantedCharacters = wantBy
     ? new Set((await prisma.wishlist.findMany({ where: { userId: wantBy }, select: { characterId: true } })).map((row) => row.characterId))
     : null;

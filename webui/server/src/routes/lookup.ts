@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   catalogCharacter,
+  catalogOverall,
   catalogSearch,
   catalogSeries,
   catalogSeriesDetail,
@@ -35,7 +36,8 @@ lookupRouter.get("/catalog", async (req, res) => {
       res.json(await catalogSearch(req.user!.id, q, style, viewOrder));
       return;
     }
-    res.json({ series: await catalogSeries(req.user!.id, style), characters: [] });
+    const series = await catalogSeries(req.user!.id, style);
+    res.json({ series, characters: [], overall: catalogOverall(series) });
   } catch (err) {
     res.status(gameStatus(err)).json({ error: gameMessage(err) });
   }

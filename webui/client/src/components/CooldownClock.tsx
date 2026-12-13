@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   TIMER_KEYS,
+  clearUnready,
+  markSeen,
   nextAnnouncements,
-  readyKey,
   showsReadyDot,
   timerIsReady,
   type Announced,
@@ -58,8 +59,9 @@ export function CooldownClock(props: {
   const [toasts, setToasts] = useState<string[]>([]);
   const host = useRef<HTMLDivElement>(null);
   const announced = useRef<Announced | null>(null);
-  // The ready set the player last looked at, so opening the clock clears the dot.
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  // Timers the player has already seen ready. Kept per timer so using one does
+  // not make another, already-seen timer look new.
+  const [seen, setSeen] = useState<TimerReady>(() => ({ drop: false, grab: false, daily: false }));
 
   async function load() {
     const res = await props.fetchApi("/economy/cooldowns");
@@ -78,6 +80,7 @@ export function CooldownClock(props: {
     };
     setEnds(nextEnds);
     setReady(nextReady);
+    setSeen((current) => clearUnready(current, nextReady));
     // A timer that was running last poll and is ready now is announced once. The
     // first poll only records state, so a page load never toasts an old timer.
     const result = nextAnnouncements(announced.current, nextReady);
@@ -139,11 +142,11 @@ export function CooldownClock(props: {
   ) as TimerReady;
   // Something is ready; the player sees it in the panel. The dot clears when they
   // open the clock and returns when another cooldown ends after that.
-  const anyReady = ready !== null && showsReadyDot(shownReady, dismissed);
+  const anyReady = ready !== null && showsReadyDot(shownReady, seen);
 
   function toggle() {
     setOpen((value) => {
-      if (!value) setDismissed(readyKey(shownReady));
+      if (!value) setSeen((current) => markSeen(current, shownReady));
       return !value;
     });
   }
@@ -185,7 +188,7 @@ export function CooldownClock(props: {
                   return (
                     <li
                       key={row.key}
-                      className={isReady ? (dismissed?.includes(row.key) ? "cooldown-row ready seen" : "cooldown-row ready") : "cooldown-row"}
+                      className={isReady ? (seen[row.key] ? "cooldown-row ready seen" : "cooldown-row ready") : "cooldown-row"}
                     >
                       <span>{row.label}</span>
                       <time>{isReady ? "Ready" : remainingText(remaining(row.key))}</time>

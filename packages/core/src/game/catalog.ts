@@ -17,6 +17,20 @@ function percent(owned: number, total: number): number {
   return Math.round((owned / total) * 100);
 }
 
+export type CatalogOverall = {
+  owned: number;
+  total: number;
+  percent: number;
+  seriesCount: number;
+};
+
+/** Every character in the catalog, not just the series matching a search. */
+export function catalogOverall(series: ReadonlyArray<{ owned: number; total: number }>): CatalogOverall {
+  const owned = series.reduce((sum, row) => sum + row.owned, 0);
+  const total = series.reduce((sum, row) => sum + row.total, 0);
+  return { owned, total, percent: percent(owned, total), seriesCount: series.length };
+}
+
 export function sortSeriesByCompletion<T extends { percent: number; name: string }>(rows: T[]): T[] {
   return rows.slice().sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name));
 }
@@ -416,11 +430,13 @@ export async function catalogSearch(
 ): Promise<{
   series: CatalogSeries[];
   characters: CatalogSearchHit[];
+  overall: CatalogOverall;
 }> {
   const q = normalize(query);
   const got = await collectionRecency(userId);
   const series = await catalogSeries(userId, style, got);
-  if (!q) return { series, characters: [] };
+  const overall = catalogOverall(series);
+  if (!q) return { series, characters: [], overall };
   const characters = await prisma.character.findMany({
     include: { series: true, variants: true },
   });
@@ -456,6 +472,7 @@ export async function catalogSearch(
   return {
     series: rankSeries(query, series),
     characters: ranked.slice(0, 48).map(({ rank: _rank, ...hit }) => hit),
+    overall,
   };
 }
 

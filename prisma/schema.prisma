@@ -256,6 +256,10 @@ model ServerPool {
   pollMessage String?
   /** The UTC day the poll went out, so a pot cannot open two in one day. */
   pollDay     String?
+  /** JSON array of buff kinds, in the order the numbered reactions appear. */
+  pollOptions String?
+  /** The goal the poll currently advertises: 25,000 or 50,000. */
+  pollGoal    Int?
 }
 
 model UserPoolContribution {

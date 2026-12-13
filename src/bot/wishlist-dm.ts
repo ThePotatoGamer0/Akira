@@ -2,18 +2,33 @@ import type { Client } from "discord.js";
 import { wishlistClaimedLine, wishlistDropDm, wishlistReceipt } from "@akira/core/game/display.js";
 import { wishlistHeadsUps, type WishlistWatcher } from "@akira/core/game/drops.js";
 
-function mergeHeadsUps(
+type HeadsUp = { discordId: string; names: string[]; grabbedBy: Array<string | null> };
+
+/**
+ * The watcher list is what the drop knew at posting time; the later query knows
+ * who grabbed what. Keep every name from either side, so a character that fell
+ * out of the later query still gets its line in the DM.
+ */
+export function mergeHeadsUps(
   watchers: WishlistWatcher[],
   headsUps: Awaited<ReturnType<typeof wishlistHeadsUps>>,
-): Map<string, { names: string[]; grabbedBy: Array<string | null> }> {
-  const merged = new Map(headsUps.map((headsUp) => [headsUp.discordId, headsUp]));
+): Map<string, HeadsUp> {
+  const merged = new Map<string, HeadsUp>(headsUps.map((headsUp) => [headsUp.discordId, headsUp]));
   for (const watcher of watchers) {
-    if (merged.has(watcher.discordId)) continue;
-    merged.set(watcher.discordId, {
-      discordId: watcher.discordId,
-      names: watcher.names,
-      grabbedBy: watcher.names.map(() => null),
-    });
+    const existing = merged.get(watcher.discordId);
+    if (!existing) {
+      merged.set(watcher.discordId, {
+        discordId: watcher.discordId,
+        names: [...watcher.names],
+        grabbedBy: watcher.names.map(() => null),
+      });
+      continue;
+    }
+    for (const name of watcher.names) {
+      if (existing.names.includes(name)) continue;
+      existing.names.push(name);
+      existing.grabbedBy.push(null);
+    }
   }
   return merged;
 }

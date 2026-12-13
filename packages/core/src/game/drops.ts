@@ -242,24 +242,11 @@ export async function wishlistHeadsUps(
       user: { select: { id: true, discordId: true } },
     },
   });
-  const held = new Map<string, string[]>();
-  if (drop.dropperId) {
-    const cards = await prisma.card.findMany({
-      where: { ownerId: drop.dropperId, variant: { characterId: { in: [...firstGrab.keys()] } } },
-      select: { variant: { select: { characterId: true } } },
-    });
-    for (const card of cards) {
-      if (!card.variant) continue;
-      const list = held.get(card.variant.characterId) ?? [];
-      list.push(drop.dropperId);
-      held.set(card.variant.characterId, list);
-    }
-  }
-  const excluded = new Set([drop.dropperId, exceptDiscordId].filter((id): id is string => Boolean(id)));
+  // The dropper owning a duplicate does not remove it from the drop, so it
+  // must not remove it from the wishlist alert either.
   const byUser = new Map<string, { names: string[]; grabbedBy: Array<string | null> }>();
   for (const row of rows) {
-    if (excluded.has(row.user.id)) continue;
-    if (held.has(row.characterId)) continue;
+    if (row.user.id === drop.dropperId || row.user.discordId === exceptDiscordId) continue;
     const entry = byUser.get(row.user.discordId) ?? { names: [], grabbedBy: [] };
     entry.names.push(row.character.name);
     entry.grabbedBy.push(firstGrab.get(row.characterId) ?? null);

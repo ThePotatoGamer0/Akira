@@ -283,7 +283,7 @@ test("grabbing a watched character takes it off the wishlist and leaves the othe
   assert.deepEqual(left.map((row) => row.character.name), ["Power"]);
 });
 
-test("a wishlist heads-up skips the dropper, the grabber, and anyone the dropper already has", async () => {
+test("a wishlist heads-up keeps every watched character even when the dropper owns one", async () => {
   const drops = await import("./drops.js");
   const series = await prisma.series.create({ data: { name: "Heads Up", slug: "heads-up" } });
   const denji = await prisma.character.create({ data: { name: "Denji", slug: "denji-heads", seriesId: series.id } });
@@ -337,7 +337,9 @@ test("a wishlist heads-up skips the dropper, the grabber, and anyone the dropper
   });
   await claimReaction({ messageId: "heads-up", position: 1, discordId: "head-grabber", username: "head-grabber" });
   const headsUps = await drops.wishlistHeadsUps("heads-up", "head-grabber");
-  assert.deepEqual(headsUps, [{ discordId: "head-watcher", names: ["Denji"], grabbedBy: ["head-grabber"] }]);
+  assert.deepEqual(headsUps, [
+    { discordId: "head-watcher", names: ["Denji", "Aki"], grabbedBy: ["head-grabber", null] },
+  ]);
   assert.ok(drop.id);
 });
 });

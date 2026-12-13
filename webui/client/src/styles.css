@@ -4290,6 +4290,30 @@ button.collection-tile:active {
   animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The overall count drops whole sections as the header narrows. Nothing is
+   truncated with an ellipsis or cut mid-line; the percentage always remains. */
+.catalog-head {
+  container-type: inline-size;
+  container-name: catalog-head;
+}
+
+.catalog-overall {
+  white-space: nowrap;
+  text-align: right;
+}
+
+@container catalog-head (max-width: 48rem) {
+  .catalog-overall__series {
+    display: none;
+  }
+}
+
+@container catalog-head (max-width: 32rem) {
+  .catalog-overall__characters {
+    display: none;
+  }
+}
+
 .catalog-lead,
 .catalog-kicker,
 .catalog-back {
@@ -5053,6 +5077,162 @@ html.landing-lock body {
 
 .webui-root:not(.home-full) .legal-footer {
   margin-top: auto;
+}
+
+/* ── About and debug export ── */
+.about-page {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.about-head {
+  margin-bottom: 1.1rem;
+}
+
+.about-lead {
+  margin: 0.35rem 0 0;
+  max-width: 46rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.about-card {
+  margin-bottom: 0;
+}
+
+.about-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem 1rem;
+  margin: 0;
+}
+
+.about-list dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.about-list dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.about-list code {
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.about-good {
+  color: #4ade80;
+  font-weight: 600;
+}
+
+.about-bad {
+  color: #fb7185;
+  font-weight: 600;
+}
+
+.about-error {
+  margin: 0.8rem 0 0;
+  color: #fb7185;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.about-error--small {
+  margin-top: 0.75rem;
+  font-size: 0.76rem;
+}
+
+.about-export {
+  margin-top: 1rem;
+}
+
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.about-status {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.about-contact {
+  margin: 1rem 0 0;
+  font-size: 0.88rem;
+  color: var(--ink2);
+}
+
+.about-contact a {
+  color: var(--accent2);
+}
+
+.about-raw {
+  margin-top: 1rem;
+}
+
+.about-raw summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.about-raw textarea {
+  width: 100%;
+  min-height: 18rem;
+  margin-top: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--ink2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.about-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 1.4rem;
+}
+
+.about-footer .legal-footer {
+  margin: 0;
+  padding: 0;
+}
+
+.about-back {
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-list dd {
+    text-align: left;
+  }
 }
 
 /* The one quiet strip on every page: terms and privacy, small and soft enough
