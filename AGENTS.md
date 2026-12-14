@@ -26,12 +26,18 @@ suffix (`.pre-refactor`, `.bak`, `.old`) is not matched, so check by name.
 - Keep unrelated in-progress work out of a commit; say what was left out.
 - Never push unless asked.
 
-## Versions
+## Versioning
 
-- Every push that changes what users run must bump the version in all
-  `package.json` files and lockfiles, even for a one-line fix.
-- Continue the suffix for small fixes: `1.6.0-hotfix`, `1.6.0-hotfix2`,
-  `1.6.0-hotfix3`, and so on.
-- Never push two different commits under the same version. The WebUI and
-  `/health` display it, so reusing a version makes two different builds look
-  identical and makes debugging harder.
+Versions are `MAJOR.MINOR.PATCH[-hotfix[-N]]`, and the commit subject is the
+same version string.
+
+- **`MINOR` — the middle number** is for large changes, such as moving the
+  database or changing hosts. Example: `1.5.x` → `1.6.0`.
+- **`PATCH` — the third number** is for small feature updates and non-critical
+  fixes, including styling and client behaviour. Example: `1.6.0` → `1.6.1`.
+- **`-hotfix`** is only for a patch that must go out immediately. Add it to the
+  end and push. If another urgent patch is needed before the next normal
+  version, increment it: `-hotfix-2`, `-hotfix-3`.
+- Every push that changes what users run must bump the version. Never reuse a
+  version for a different commit; the WebUI and `/health` show it, so two
+  different builds would look identical and make debugging harder.
