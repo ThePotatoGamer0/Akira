@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Pin, Star, X } from "lucide-react";
 import { DeskLayout } from "../components/catalog/CharacterLayouts.js";
 import { MenuSelect } from "../components/MenuSelect.js";
+import { useToast } from "../components/Toast.js";
 import { apiUrl } from "../hooks/useAuth.js";
 import {
   CATALOG_ORDERS,
@@ -222,7 +223,6 @@ function Poster(props: {
 }
 
 export function CatalogPage(props: { fetchApi: FetchApi }) {
-  const toast = useToast();
   const { seriesSlug, characterSlug } = useParams();
   if (seriesSlug && characterSlug) {
     return <CharacterSheet seriesSlug={seriesSlug} characterSlug={characterSlug} fetchApi={props.fetchApi} />;
@@ -231,6 +231,7 @@ export function CatalogPage(props: { fetchApi: FetchApi }) {
 }
 
 function SeriesIndex(props: { fetchApi: FetchApi }) {
+  const toast = useToast();
   const { seriesSlug } = useParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");

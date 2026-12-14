@@ -11,7 +11,7 @@
     "dev": "tsx watch src/bot/index.ts",
     "start": "node dist/bot/index.js",
     "build": "prisma generate && node scripts/build.mjs",
-    "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present && npm --prefix webui/client run typecheck",
     "generate": "tsx src/init/generator/index.ts",
     "test": "DATABASE_URL=${DATABASE_URL:-file:/tmp/akira-test-import-only.db} node --import tsx --test packages/core/src/game/*.test.ts packages/core/src/renderer/*.test.ts packages/core/src/farm/*.test.ts packages/core/src/utils/*.test.ts src/bot/*.test.ts src/init/*.test.ts modules/discord-log-html/src/*.test.ts webui/server/src/*.test.ts webui/server/src/utils/*.test.ts webui/client/src/lib/*.test.ts",
     "farm": "tsx packages/core/src/farm/cli.ts",
