@@ -239,8 +239,19 @@ async function nextStrip(limit: number): Promise<{ key: string; slots: Presented
   return { key: dropShapeKey(shape), slots };
 }
 
+/**
+ * The catalog barely changes during a run, but the shelf asks for this order each time it
+ * pre-renders a featured strip. Without a cache that becomes thousands of full catalog
+ * scans per warm-up, which is very expensive on a remote Turso database.
+ */
+const SERIES_ORDER_TTL_MS = 5 * 60 * 1000;
+let seriesOrderCache: { at: number; ids: string[] } | null = null;
+
 /** The featured series to draw, or null when there are none. Reported when art is missing. */
 async function seriesOrder(onArtMissing: (seriesId: string, pictures: number) => void): Promise<string[]> {
+  if (seriesOrderCache && Date.now() - seriesOrderCache.at < SERIES_ORDER_TTL_MS) {
+    return seriesOrderCache.ids;
+  }
   const now = new Date();
   const [catalog, locked, shop] = await Promise.all([
     prisma.series.findMany({
@@ -280,6 +291,7 @@ async function seriesOrder(onArtMissing: (seriesId: string, pictures: number) =>
   }
   // The rest stay only as a fallback for when the picked one already has a drop waiting.
   for (const row of catalog) prefer(row.id);
+  seriesOrderCache = { at: Date.now(), ids: first };
   return first;
 }
 

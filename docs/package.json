@@ -1,6 +1,6 @@
 {
   "name": "akira-docs",
-  "version": "1.6.0",
+  "version": "1.6.0-hotfix",
   "type": "module",
   "private": true,
   "scripts": {
