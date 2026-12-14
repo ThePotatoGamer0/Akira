@@ -15,6 +15,7 @@ import { prestige } from "./prestige.js";
 import { farm } from "./farm.js";
 import { refresh } from "./refresh.js";
 import { set } from "./set.js";
+import { updates } from "./updates.js";
 import { shop } from "./shop.js";
 import { multiburn } from "./multiburn.js";
 import { tag, tagcreate, tagdelete, taglist, untag } from "./tag.js";
@@ -63,6 +64,7 @@ export const commands: AkiraCommand[] = [
   frame,
   inventory,
   set,
+  updates,
 ];
 
 export const commandMap = new Map(commands.map((command) => [command.data.name, command]));

@@ -411,6 +411,8 @@ model GuildConfig {
   dropChannelId String?
   /** Where the pool's buff poll is posted. Null skips the poll and rolls at random. */
   poolChannelId String?
+  /** Where enabled changelog notices are posted. Null means no updates channel. */
+  updatesChannelId String?
   /** Also accept Karuta's k and k! prefixes. Incompatible with Karuta on those prefixes. */
   karutaPrefix  Boolean @default(false)
   /** Frame drawn on cards that do not have one of their own. */
@@ -482,6 +484,7 @@ model Notice {
   dismissible Boolean       @default(true)
   startsAt    DateTime?
   endsAt      DateTime?
+  publishedAt DateTime?
   /** Named predicate key resolved in server code. */
   audience    String
   /** JSON array of action rows. */
@@ -491,6 +494,7 @@ model Notice {
   states      NoticeState[]
 
   @@index([enabled, startsAt, endsAt])
+  @@index([publishedAt])
 }
 
 /** One player's state for one notice version. */

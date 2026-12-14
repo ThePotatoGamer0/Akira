@@ -60,6 +60,21 @@ noticesRouter.get("/", async (req, res) => {
   res.json({ notices: eligible });
 });
 
+noticesRouter.get("/history", async (req, res) => {
+  const now = new Date();
+  const context = await contextFor(req);
+  const notices = await prisma.notice.findMany({
+    where: { OR: [{ publishedAt: null }, { publishedAt: { lte: now } }] },
+    orderBy: [{ publishedAt: "desc" }, { priority: "desc" }, { createdAt: "desc" }],
+  });
+  res.json({
+    notices: notices.map((notice) => ({
+      ...noticeView(notice, context),
+      publishedAt: (notice.publishedAt ?? notice.createdAt).toISOString(),
+    })),
+  });
+});
+
 noticesRouter.post("/:id/state", async (req, res) => {
   const id = typeof req.params["id"] === "string" ? req.params["id"] : "";
   const version = Number(req.body?.version);

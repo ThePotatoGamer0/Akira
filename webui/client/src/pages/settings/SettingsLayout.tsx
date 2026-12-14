@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Bell, LayoutGrid, Palette, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, LayoutGrid, Newspaper, Palette, UserRound } from "lucide-react";
 
 const SECTIONS = [
   { to: "/settings/appearance", label: "Appearance", icon: Palette, hint: "Theme, artwork, titles" },
   { to: "/settings/collection", label: "Collection", icon: LayoutGrid, hint: "Frame and ordering" },
   { to: "/settings/reminders", label: "Reminders", icon: Bell, hint: "Daily, drop, grab" },
   { to: "/settings/account", label: "Account", icon: UserRound, hint: "Profile, password, passkeys" },
+  { to: "/settings/news", label: "News", icon: Newspaper, hint: "Changelogs and notices" },
 ];
 
 export function SettingsLayout() {

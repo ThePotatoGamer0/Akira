@@ -22,6 +22,7 @@ import { SettingsLayout, SettingsIndex } from "./pages/settings/SettingsLayout.j
 import { AppearanceSettings } from "./pages/settings/AppearanceSettings.js";
 import { CollectionSettings } from "./pages/settings/CollectionSettings.js";
 import { RemindersSettings } from "./pages/settings/RemindersSettings.js";
+import { NewsSettings } from "./pages/settings/NewsSettings.js";
 import { AccountSettings } from "./pages/settings/AccountSettings.js";
 import { ChannelPage } from "./pages/Channel.js";
 import { AboutPage } from "./pages/About.js";
@@ -379,6 +380,7 @@ export function App() {
                 }
               />
               <Route path="reminders" element={<RemindersSettings fetchApi={auth.fetchApi} readOnly={readOnly} />} />
+              <Route path="news" element={<NewsSettings fetchApi={auth.fetchApi} />} />
               <Route
                 path="account"
                 element={

@@ -146,10 +146,11 @@ function pages(): HelpPage[] {
       summary: "Server setup and maintenance.",
       lines: [
         "`/set` — choose this channel as the place Akira drops cards.",
+        "`/updates channel` — choose where Akira posts changelogs. `/updates off` stops them.",
         "`/refresh` — pause Akira, redraw every cached card, and bring her back.",
         "`/farm` — pause Akira and redraw the cache on your PC.",
         "",
-        "`/set` needs an admin. The others are for the person hosting Akira.",
+        "`/set` and `/updates channel` need an admin. The others are for the person hosting Akira.",
       ],
     },
   ];

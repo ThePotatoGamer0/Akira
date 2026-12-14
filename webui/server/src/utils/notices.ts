@@ -63,6 +63,7 @@ export const NOTICE_ICONS = [
   "ChevronRight",
   "X",
   "Check",
+  "Newspaper",
 ] as const;
 
 const ICONS = new Set<string>(NOTICE_ICONS);

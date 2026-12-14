@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ScanFace, X } from "lucide-react";
+import { DEFAULT_NOTICE_VIDEO, NoticeMedia } from "./NoticeMedia.js";
+import { NoticeMarkdown } from "./NoticeMarkdown.js";
 import { noticeIcon } from "../lib/noticeIcons.js";
 import type { Notice, NoticeAction } from "../types/index.js";
 
@@ -12,14 +15,16 @@ function actionVariant(action: NoticeAction, fallback: boolean): NoticeAction["v
 
 export function NoticeModal(props: {
   notice: Notice;
+  mode?: "live" | "history";
   onClose: () => void;
   onDismiss: () => void;
   onAction: (action: NoticeAction) => void;
 }) {
+  const history = props.mode === "history";
   const card = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const restore = useRef<HTMLElement | null>(null);
-  const [imageBroken, setImageBroken] = useState(false);
+  const [mediaFailed, setMediaFailed] = useState(false);
   const bodyId = useId();
   const titleId = useId();
   const close = useRef(props.onClose);
@@ -27,13 +32,13 @@ export function NoticeModal(props: {
 
   useEffect(() => {
     restore.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setImageBroken(false);
+    setMediaFailed(false);
     const first = closeButton.current ?? card.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && props.notice.dismissible) {
+      if (event.key === "Escape" && (history || props.notice.dismissible)) {
         event.preventDefault();
         close.current();
         return;
@@ -59,29 +64,23 @@ export function NoticeModal(props: {
       document.body.style.overflow = previous;
       restore.current?.focus();
     };
-  }, [props.notice.id, props.notice.dismissible]);
+  }, [history, props.notice.id, props.notice.dismissible]);
 
   const rows = props.notice.actionRows;
   const explicitPrimary = rows.flat().find((action) => action.variant === "primary");
   const primary = explicitPrimary ?? rows.find((row) => row.length > 0)?.[0];
 
-  return (
-    <div
-      className="notice-modal"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && props.notice.dismissible) props.onClose();
-      }}
-    >
+  return createPortal(
+    <div className="notice-modal" role="presentation">
       <div
         ref={card}
-        className={`notice-modal__card${!props.notice.imageUrl || imageBroken ? " notice-modal__card--no-image" : ""}`}
+        className={`notice-modal__card${mediaFailed ? " notice-modal__card--no-image" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={props.notice.title ? titleId : bodyId}
         aria-describedby={bodyId}
       >
-        {props.notice.dismissible ? (
+        {history || props.notice.dismissible ? (
           <button
             ref={closeButton}
             type="button"
@@ -93,22 +92,28 @@ export function NoticeModal(props: {
           </button>
         ) : null}
 
-        {props.notice.imageUrl && !imageBroken ? (
-          <div className="notice-modal__media">
-            <img
-              src={props.notice.imageUrl}
-              alt={props.notice.imageAlt ?? ""}
-              onError={() => setImageBroken(true)}
-            />
+        {mediaFailed ? (
+          <div className="notice-modal__hero" aria-hidden="true">
+            <span className="notice-modal__hero-ring" />
+            <ScanFace size={64} strokeWidth={1.4} />
           </div>
-        ) : null}
+        ) : (
+          <NoticeMedia
+            key={`${props.notice.id}:${props.notice.imageUrl ?? DEFAULT_NOTICE_VIDEO}`}
+            url={props.notice.imageUrl ?? DEFAULT_NOTICE_VIDEO}
+            alt={props.notice.imageAlt}
+            onFailure={() => setMediaFailed(true)}
+          />
+        )}
 
         <div className="notice-modal__body">
           {props.notice.title ? <h2 id={titleId}>{props.notice.title}</h2> : null}
-          <p id={bodyId}>{props.notice.body}</p>
+          <div id={bodyId}>
+            <NoticeMarkdown source={props.notice.body} />
+          </div>
         </div>
 
-        <div className="notice-modal__footer">
+        <div className={`notice-modal__footer${history ? " notice-modal__footer--history" : ""}`}>
           {rows.map((row, rowIndex) => (
             <div className="notice-actions" key={rowIndex}>
               {row.map((action) => {
@@ -120,6 +125,7 @@ export function NoticeModal(props: {
                     type="button"
                     className={`notice-action notice-action--${variant}${action.text ? "" : " notice-action--icon"}`}
                     aria-label={action.ariaLabel}
+                    disabled={history}
                     onClick={() => props.onAction(action)}
                   >
                     {Icon ? <Icon size={18} aria-hidden="true" /> : null}
@@ -129,13 +135,14 @@ export function NoticeModal(props: {
               })}
             </div>
           ))}
-          {props.notice.dismissible ? (
+          {!history && props.notice.dismissible ? (
             <button type="button" className="notice-modal__dismiss" onClick={props.onDismiss}>
               Don’t show again
             </button>
           ) : null}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

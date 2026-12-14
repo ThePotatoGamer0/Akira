@@ -18,6 +18,7 @@ import { isInitLocked } from "@akira/core/utils/init-lock.js";
 import { waitingMessage } from "./voice.js";
 import { startInternalApi } from "./internal-http.js";
 import { startPoolSchedule } from "./pool-midnight.js";
+import { startChangelogSchedule } from "./changelog-posts.js";
 import { offerLastGrabBurn } from "./commands/burn.js";
 import { handleMultitradeMessage } from "./commands/multitrade.js";
 import { replyCharacterEdition } from "./commands/lookup.js";
@@ -179,6 +180,7 @@ client.once(Events.ClientReady, (c) => {
   console.log(`Logged in as ${c.user.tag}`);
   startInternalApi(c);
   startPoolSchedule(c);
+  startChangelogSchedule(c);
   void registerEveryGuild(c).catch((err) => console.error(err));
   startDmCleanup(c);
   startDropShelf();

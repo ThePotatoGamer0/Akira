@@ -136,6 +136,20 @@ export async function resolvePoolChannelId(guildId: string): Promise<string | nu
   return row?.poolChannelId ?? null;
 }
 
+/** The channel this server chose for changelog notices, or null to stay quiet. */
+export async function resolveUpdatesChannelId(guildId: string): Promise<string | null> {
+  const row = await prisma.guildConfig.findUnique({ where: { guildId } });
+  return row?.updatesChannelId ?? null;
+}
+
+export async function setUpdatesChannel(guildId: string, channelId: string | null): Promise<void> {
+  await prisma.guildConfig.upsert({
+    where: { guildId },
+    create: { guildId, updatesChannelId: channelId },
+    update: { updatesChannelId: channelId },
+  });
+}
+
 export async function setPoolChannel(guildId: string, channelId: string | null): Promise<void> {
   await prisma.guildConfig.upsert({
     where: { guildId },

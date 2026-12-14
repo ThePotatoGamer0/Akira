@@ -207,6 +207,7 @@ export type NoticeAction = {
 export type Notice = {
   id: string;
   version: number;
+  publishedAt?: string;
   kind: string;
   title: string | null;
   body: string;
