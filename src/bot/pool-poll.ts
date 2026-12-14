@@ -23,6 +23,7 @@ const POLL_CHANNEL_TYPES = new Set<ChannelType>([
 ]);
 
 const POLL_ICONS: readonly IconKey[] = ["slot-1", "slot-2", "slot-3", "slot-4"];
+const warnedChannels = new Set<string>();
 
 export type StoredPoll = { channelId: string; messageId: string };
 
@@ -108,10 +109,26 @@ async function sendPoll(client: Client, pool: PoolRow, today: string): Promise<b
   if (goal < 25_000) return false;
   const options = pollOptions();
   if (options.length === 0) return false;
-  const channelId = (await resolvePoolChannelId(pool.guildId)) ?? (await resolveDropChannelId(pool.guildId));
-  if (!channelId) return false;
-  const channel = await client.channels.fetch(channelId).catch(() => null);
-  if (!channel || !POLL_CHANNEL_TYPES.has(channel.type) || !("send" in channel)) return false;
+  // A deleted or moved poll channel must not silently stop the vote forever.
+  const candidates = [
+    await resolvePoolChannelId(pool.guildId),
+    await resolveDropChannelId(pool.guildId),
+  ].filter((id): id is string => Boolean(id));
+  let channel: Awaited<ReturnType<typeof client.channels.fetch>> | null = null;
+  let channelId: string | null = null;
+  for (const id of candidates) {
+    const found = await client.channels.fetch(id).catch(() => null);
+    if (found && POLL_CHANNEL_TYPES.has(found.type) && "send" in found) {
+      channel = found;
+      channelId = id;
+      break;
+    }
+    if (!warnedChannels.has(id)) {
+      warnedChannels.add(id);
+      console.warn(`Pool poll channel ${id} is unavailable; trying the next channel.`);
+    }
+  }
+  if (!channel || !channelId) return false;
   const message = await channel.send({ embeds: [pollEmbed(goal, options)] });
   await prisma.serverPool.update({
     where: { guildId: pool.guildId },
