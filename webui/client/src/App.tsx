@@ -17,6 +17,7 @@ import { EconomyPage } from "./pages/Economy.js";
 import { StatsPage } from "./pages/Stats.js";
 import { AdminPage } from "./pages/Admin.js";
 import { CooldownClock } from "./components/CooldownClock.js";
+import { NoticeHost } from "./components/NoticeHost.js";
 import { SettingsLayout, SettingsIndex } from "./pages/settings/SettingsLayout.js";
 import { AppearanceSettings } from "./pages/settings/AppearanceSettings.js";
 import { CollectionSettings } from "./pages/settings/CollectionSettings.js";
@@ -243,7 +244,11 @@ export function App() {
 
   return (
     <WebUiShell>
-      <CooldownClock fetchApi={auth.fetchApi} />      <div className="webui-chrome">
+      <CooldownClock fetchApi={auth.fetchApi} />
+      {auth.isDiscordActivity ? null : (
+        <NoticeHost me={me} fetchApi={auth.fetchApi} apiUp={auth.apiUp} isDiscordActivity={auth.isDiscordActivity} />
+      )}
+      <div className="webui-chrome">
         <header className="webui-header">
           <div className="webui-mark">
             <div className="webui-kana">ア キ ラ - WebUI</div>

@@ -15,6 +15,8 @@ import { attachChannelLive } from "./live/channel-socket.js";
 import { serveCatalogPortrait, serveMissingCardAsset, serveSeriesCover } from "./routes/card-assets.js";
 import { farmInternalRouter, farmRouter } from "./routes/farm.js";
 import { lookupRouter } from "./routes/lookup.js";
+import { noticesRouter } from "./routes/notices.js";
+import { seedNotices } from "./notices.js";
 import { allowsCrossSite, originAllowed, parseOriginList } from "./utils/origins.js";
 import { REPO_ROOT } from "./utils/repo-root.js";
 import { createSessionStore } from "./session-store.js";
@@ -120,6 +122,7 @@ app.use("/collection", collectionRouter);
 app.use("/economy", economyRouter);
 app.use("/stats", statsRouter);
 app.use("/lookup", lookupRouter);
+app.use("/notices", noticesRouter);
 app.use("/admin", adminRouter);
 app.use("/reminders", remindersRouter);
 app.use("/channel", channelRouter);
@@ -154,5 +157,6 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 
 const server = app.listen(port, "0.0.0.0", () => {
   console.log(`Akira WebUI API on http://0.0.0.0:${port}`);
+  void seedNotices().catch((err) => console.error("Notice seed failed.", err));
 });
 attachChannelLive(server, sessionMiddleware);

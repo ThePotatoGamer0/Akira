@@ -184,3 +184,34 @@ export type CatalogSearchHit = {
   cover: CatalogCover | null;
   lastGot: number | null;
 };
+
+export type NoticeActionKind =
+  | "navigate"
+  | "external"
+  | "snooze"
+  | "dismiss"
+  | "complete"
+  | "passkey-register"
+  | "password-change";
+
+export type NoticeAction = {
+  id: string;
+  text?: string;
+  icon?: string;
+  kind: NoticeActionKind;
+  target?: string;
+  variant?: "primary" | "secondary" | "danger" | "ghost";
+  ariaLabel?: string;
+};
+
+export type Notice = {
+  id: string;
+  version: number;
+  kind: string;
+  title: string | null;
+  body: string;
+  imageUrl: string | null;
+  imageAlt: string | null;
+  dismissible: boolean;
+  actionRows: NoticeAction[][];
+};

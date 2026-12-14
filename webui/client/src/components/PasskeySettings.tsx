@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Fingerprint, KeyRound, Trash2 } from "lucide-react";
 import { authErrorMessage } from "../pages/auth/authError.js";
 import { passkeysSupported, registerPasskey } from "../lib/passkeys.js";
@@ -37,6 +37,7 @@ export function PasskeySettings(props: {
   const [stepUpAction, setStepUpAction] = useState<"add" | "remove">("add");
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const pendingNotice = useRef<{ id: string; version: number } | null>(null);
   const supported = passkeysSupported();
 
   async function load() {
@@ -55,8 +56,31 @@ export function PasskeySettings(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function addPasskey(afterStepUp = false) {
-    if (props.readOnly) return;
+  useEffect(() => {
+    if (props.readOnly || !supported) return;
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem("akira.notice.passkey");
+      if (raw) sessionStorage.removeItem("akira.notice.passkey");
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as { id?: unknown; version?: unknown };
+      if (typeof parsed.id === "string" && Number.isInteger(parsed.version)) {
+        pendingNotice.current = { id: parsed.id, version: Number(parsed.version) };
+      }
+    } catch {
+      return;
+    }
+    if (pendingNotice.current) void addPasskey();
+    // The notice action is consumed once, when this page mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function addPasskey(afterStepUp = false): Promise<boolean> {
+    if (props.readOnly) return false;
     setBusy("add");
     try {
       const optionsRes = await props.fetchApi("/auth/passkey/register/options", { method: "POST" });
@@ -66,10 +90,10 @@ export function PasskeySettings(props: {
         if (code === "assurance_required" && !afterStepUp) {
           setStepUpAction("add");
           setStepUpOpen(true);
-          return;
+          return false;
         }
         toast(authErrorMessage(optionsBody, "Akira couldn't start passkey setup."), "error");
-        return;
+        return false;
       }
 
       let response;
@@ -77,7 +101,7 @@ export function PasskeySettings(props: {
         response = await registerPasskey(optionsBody);
       } catch {
         toast("Passkey setup was cancelled.", "info");
-        return;
+        return false;
       }
 
       const verifyRes = await props.fetchApi("/auth/passkey/register/verify", {
@@ -88,11 +112,23 @@ export function PasskeySettings(props: {
       const verifyBody = await verifyRes.json().catch(() => null);
       if (!verifyRes.ok) {
         toast(authErrorMessage(verifyBody, "Akira couldn't save that passkey."), "error");
-        return;
+        return false;
       }
       toast("Passkey added. You can use it next time.", "success");
       setOpen(true);
       await load();
+      const waiting = pendingNotice.current;
+      if (waiting) {
+        pendingNotice.current = null;
+        await props
+          .fetchApi(`/notices/${encodeURIComponent(waiting.id)}/state`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ version: waiting.version, action: "complete" }),
+          })
+          .catch(() => undefined);
+      }
+      return true;
     } finally {
       setBusy(null);
     }
@@ -218,9 +254,12 @@ export function PasskeySettings(props: {
           setStepUpOpen(false);
           setPendingRemove(null);
         }}
-        onVerified={() => {
-          if (stepUpAction === "remove" && pendingRemove) return removePasskey(pendingRemove, true);
-          return addPasskey(true);
+        onVerified={async () => {
+          if (stepUpAction === "remove" && pendingRemove) {
+            await removePasskey(pendingRemove, true);
+            return;
+          }
+          await addPasskey(true);
         }}
         title="Verify with Discord"
         body={
