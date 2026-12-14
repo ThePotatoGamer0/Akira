@@ -13,6 +13,12 @@ type SessionRow = {
   expiresAt: string;
 };
 
+function shortIp(ip: string | null): string {
+  if (!ip) return "Unknown";
+  if (!ip.includes(":") || ip.length <= 24) return ip;
+  return `${ip.slice(0, 12)}…${ip.slice(-8)}`;
+}
+
 function when(value: string | null): string {
   if (!value) return "Unknown";
   try {
@@ -103,7 +109,9 @@ export function ActiveSessions(props: {
                   </span>
                   <span className="session-chip session-chip--ip">
                     <strong>IP</strong>
-                    {session.ip ?? "Unknown"}
+                    <span className="session-ip-value" title={session.ip ?? undefined}>
+                      {shortIp(session.ip)}
+                    </span>
                   </span>
                   {!session.current ? (
                     <button

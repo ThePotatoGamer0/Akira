@@ -7823,3 +7823,23 @@ a.webui-badge {
   text-transform: uppercase;
   vertical-align: middle;
 }
+
+/* Session IPs can be IPv6; keep the chip inside the card and ellipsize it. */
+.session-chip--ip {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.session-ip-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .session-chip--ip {
+    width: 100%;
+    justify-self: stretch;
+  }
+}

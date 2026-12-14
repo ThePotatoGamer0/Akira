@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { Router, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import {
@@ -78,8 +79,21 @@ function activityForbidden(res: Response): void {
   });
 }
 
+function normalizeAddress(value: string | null | undefined): string {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.replace(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i, "$1");
+}
+
+/** Prefer a real IPv4 client address, but keep the IPv6 one when that is all the proxy saw. */
 function clientIp(req: Request): string {
-  return req.ip ?? req.socket.remoteAddress ?? "unknown";
+  const forwarded = req.get("x-forwarded-for")?.split(",")[0];
+  const candidates = [req.get("cf-connecting-ip"), forwarded, req.ip]
+    .map(normalizeAddress)
+    .filter(Boolean);
+  const ipv4 = candidates.find((ip) => isIP(ip) === 4);
+  if (ipv4) return ipv4;
+  if (candidates[0]) return candidates[0];
+  return normalizeAddress(req.socket.remoteAddress) || "unknown";
 }
 
 function rateLimited(res: Response): void {
@@ -145,7 +159,8 @@ async function establishSession(
   req.session.lastSeenAt = now;
   const userAgent = req.headers["user-agent"];
   if (typeof userAgent === "string") req.session.userAgent = userAgent.slice(0, 512);
-  if (typeof req.ip === "string") req.session.ip = req.ip;
+  const ip = clientIp(req);
+  if (ip !== "unknown") req.session.ip = ip;
 }
 
 
