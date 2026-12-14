@@ -25,3 +25,13 @@ suffix (`.pre-refactor`, `.bak`, `.old`) is not matched, so check by name.
 - Stage the files the work touched, not `git add -A`.
 - Keep unrelated in-progress work out of a commit; say what was left out.
 - Never push unless asked.
+
+## Versions
+
+- Every push that changes what users run must bump the version in all
+  `package.json` files and lockfiles, even for a one-line fix.
+- Continue the suffix for small fixes: `1.6.0-hotfix`, `1.6.0-hotfix2`,
+  `1.6.0-hotfix3`, and so on.
+- Never push two different commits under the same version. The WebUI and
+  `/health` display it, so reusing a version makes two different builds look
+  identical and makes debugging harder.
