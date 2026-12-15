@@ -18,6 +18,32 @@ type SeedNotice = {
 const SEEDS: SeedNotice[] = [
   ...CHANGELOG_NOTICES,
   {
+    id: "changelog-1-7-0",
+    version: 1,
+    kind: "news",
+    title: "Akira 1.7.0",
+    body:
+      "## WebUI update notice\n" +
+      "The WebUI now lets you know when a new version is ready. A small pill appears at the top with a **Reload** button.\n\n" +
+      "Installed PWAs and tabs left open for a long time will update themselves after a while, so you won't get stuck on an old version.\n" +
+      "-# Open **Settings → News** to revisit this or any older update.",
+    audience: "existing-users",
+    priority: 70,
+    publishedAt: "2026-12-15T20:30:00Z",
+    actionRows: [
+      [{ id: "got-it", text: "Got it", kind: "complete", variant: "primary" }],
+      [
+        {
+          id: "open-news",
+          text: "Open News",
+          icon: "Newspaper",
+          kind: "navigate",
+          target: "/settings/news",
+        },
+      ],
+    ],
+  },
+  {
     id: "whats-new-1-6-2",
     version: 1,
     kind: "news",

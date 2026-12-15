@@ -1,6 +1,6 @@
 {
   "name": "akira",
-  "version": "1.7.0",
+  "version": "1.7.0-hotfix",
   "description": "The Akira Discord bot.",
   "main": "index.js",
   "scripts": {
