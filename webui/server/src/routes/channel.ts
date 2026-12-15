@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { fetchWithTimeout } from "@akira/core/utils/fetch-timeout.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { fetchComposerAssets, fetchDropLog, postChannelAction, postChannelMessage } from "../utils/drop-log.js";
 
@@ -57,7 +58,7 @@ channelRouter.get("/gifs", authMiddleware, async (req, res) => {
   url.searchParams.set("rating", "pg-13");
   if (q) url.searchParams.set("q", q);
   try {
-    const upstream = await fetch(url);
+    const upstream = await fetchWithTimeout(url);
     if (!upstream.ok) {
       res.json({ gifs: [] });
       return;

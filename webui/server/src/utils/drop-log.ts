@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from "@akira/core/utils/fetch-timeout.js";
+
 /** Ask the Discord bot for the raw drop-channel log. `before` loads the page older than that message. */
 export async function fetchDropLog(before?: string): Promise<unknown> {
   const base = process.env["BOT_INTERNAL_URL"]?.replace(/\/$/, "");
@@ -7,7 +9,7 @@ export async function fetchDropLog(before?: string): Promise<unknown> {
   }
   const url = new URL(`${base}/internal/drop-log`);
   if (before && /^\d{17,22}$/.test(before)) url.searchParams.set("before", before);
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: { Authorization: `Bearer ${secret}` },
   });
   if (res.status === 404) throw new Error("no-channel");
@@ -28,7 +30,7 @@ export async function postChannelMessage(post: ChannelPost): Promise<void> {
   const base = process.env["BOT_INTERNAL_URL"]?.replace(/\/$/, "");
   const secret = process.env["AKIRA_INTERNAL_SECRET"] ?? "";
   if (!base || !secret) throw new Error("missing");
-  const res = await fetch(`${base}/internal/channel-message`, {
+  const res = await fetchWithTimeout(`${base}/internal/channel-message`, {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
     body: JSON.stringify(post),
@@ -60,7 +62,7 @@ export async function postChannelAction(action: ChannelAction): Promise<{ notice
   const base = process.env["BOT_INTERNAL_URL"]?.replace(/\/$/, "");
   const secret = process.env["AKIRA_INTERNAL_SECRET"] ?? "";
   if (!base || !secret) throw new Error("missing");
-  const res = await fetch(`${base}/internal/channel-action`, {
+  const res = await fetchWithTimeout(`${base}/internal/channel-action`, {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
     body: JSON.stringify(action),
@@ -86,7 +88,7 @@ export async function fetchComposerAssets(discordId: string): Promise<unknown> {
   if (!base || !secret) throw new Error("missing");
   const url = new URL(`${base}/internal/composer`);
   if (/^\d{17,20}$/.test(discordId)) url.searchParams.set("discordId", discordId);
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: { Authorization: `Bearer ${secret}` },
   });
   if (!res.ok) throw new Error(`Bot composer failed: ${res.status}`);

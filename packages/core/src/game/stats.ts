@@ -56,17 +56,17 @@ async function players(): Promise<StatPlayer[]> {
 
 /** Every player, ordered by how many cards they hold. `quality` limits the count. */
 export async function cardCountStats(quality?: CardQuality): Promise<CardCountRow[]> {
-  const [people, cards] = await Promise.all([
+  const [people, grouped] = await Promise.all([
     players(),
-    prisma.card.findMany({
+    prisma.card.groupBy({
+      by: ["ownerId"],
       where: { ownerId: { not: null }, ...(quality ? { quality } : {}) },
-      select: { ownerId: true },
+      _count: { _all: true },
     }),
   ]);
   const counts = new Map<string, number>();
-  for (const card of cards) {
-    if (!card.ownerId) continue;
-    counts.set(card.ownerId, (counts.get(card.ownerId) ?? 0) + 1);
+  for (const row of grouped) {
+    if (row.ownerId) counts.set(row.ownerId, row._count._all);
   }
   return people
     .map((person) => ({ ...person, count: counts.get(person.id) ?? 0 }))

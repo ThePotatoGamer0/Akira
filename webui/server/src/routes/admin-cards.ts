@@ -2,7 +2,12 @@ import { Router } from "express";
 import type { CardQuality } from "@akira/core/generated/prisma/client.js";
 import { issuePrint } from "@akira/core/game/balance.js";
 import { mintCardCode } from "@akira/core/game/codes.js";
+import { renderCardPreview, type CardImageKind } from "@akira/core/game/compose.js";
+import { displayFrameId, frameLabel, serverDefaultFrame } from "@akira/core/game/frames.js";
+import { GameError } from "@akira/core/game/errors.js";
+import { listFrames } from "@akira/core/utils/frames.js";
 import { prisma } from "../db/client.js";
+import { logAdminAction } from "../admin-audit.js";
 
 export const adminCardsRouter = Router();
 
@@ -88,6 +93,82 @@ async function resolveOwner(raw: unknown): Promise<{ id: string } | null | "miss
   return byName ?? "missing";
 }
 
+adminCardsRouter.get("/frames", async (_req, res) => {
+  const serverFrame = await serverDefaultFrame(process.env["DISCORD_GUILD_ID"] ?? null);
+  res.json({
+    serverFrame,
+    frames: listFrames().map((frame) => ({ id: frame.id, name: frameLabel(frame.id) })),
+  });
+});
+
+/** Render a card image for the admin studio without touching the card cache. */
+adminCardsRouter.post("/preview", async (req, res, next) => {
+  try {
+    const variantId = text(req.body?.variantId);
+    if (!variantId) {
+      res.status(400).json({ error: "Pick an edition before generating a preview." });
+      return;
+    }
+    const variant = await prisma.cardVariant.findUnique({
+      where: { id: variantId },
+      include: { character: { include: { series: true } } },
+    });
+    if (!variant) {
+      res.status(404).json({ error: "Akira couldn't find that edition." });
+      return;
+    }
+    const frameRaw = req.body?.frameId;
+    const frameChoice = frameRaw === null || frameRaw === "" || frameRaw === undefined ? null : whole(frameRaw, 0, 999);
+    if (frameRaw !== null && frameRaw !== "" && frameRaw !== undefined && frameChoice === null) {
+      res.status(400).json({ error: "The frame needs to be a number, or empty for the server frame." });
+      return;
+    }
+    const serverFrame = await serverDefaultFrame(process.env["DISCORD_GUILD_ID"] ?? null);
+    const frameId = displayFrameId(frameChoice, serverFrame, null);
+    const printRaw = req.body?.printNumber;
+    let printNumber: number | null;
+    if (printRaw === null || printRaw === "" || printRaw === undefined) {
+      const counter = await prisma.printCounter.findUnique({ where: { variantId } });
+      printNumber = issuePrint(counter?.nextPrint ?? 1).printNumber;
+    } else {
+      const requested = whole(printRaw, 1);
+      if (requested === null) {
+        res.status(400).json({ error: "The print number needs to be 1 or more." });
+        return;
+      }
+      printNumber = requested;
+    }
+    const dye = optionalText(req.body?.dye);
+    const kindRaw = text(req.body?.kind);
+    const kind: CardImageKind = kindRaw === "shiny" || kindRaw === "burn" ? kindRaw : "normal";
+    const image = await renderCardPreview(
+      {
+        variantId: variant.id,
+        seriesSlug: variant.character.series.slug,
+        characterSlug: variant.character.slug,
+        imageFile: variant.image,
+        characterName: variant.character.name,
+        seriesName: variant.character.series.name,
+        frameId,
+        printNumber,
+        dye,
+      },
+      kind,
+      "apng",
+    );
+    const contentType = kind === "normal" ? "image/png" : "image/apng";
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.setHeader("Content-Type", contentType);
+    res.send(image);
+  } catch (err) {
+    if (err instanceof GameError) {
+      res.status(404).json({ error: err.message });
+      return;
+    }
+    next(err);
+  }
+});
+
 adminCardsRouter.get("/variants", async (req, res) => {
   const q = text(req.query["q"]).toLowerCase();
   const variants = await prisma.cardVariant.findMany({
@@ -119,23 +200,40 @@ adminCardsRouter.get("/variants", async (req, res) => {
 
 adminCardsRouter.get("/", async (req, res) => {
   const q = text(req.query["q"]).toLowerCase();
-  const cards = await prisma.card.findMany({
-    where: q
+  const qualityRaw = text(req.query["quality"]).toUpperCase();
+  const quality = qualityRaw ? qualityOf(qualityRaw) : null;
+  if (qualityRaw && !quality) {
+    res.status(400).json({ error: "Akira doesn't know that quality." });
+    return;
+  }
+  const offset = whole(req.query["offset"], 0, 1_000_000) ?? 0;
+  const limit = Math.min(Math.max(whole(req.query["limit"], 1, 50) ?? 24, 1), 50);
+  const where = {
+    ...(quality ? { quality } : {}),
+    ...(q
       ? {
           OR: [
             { id: { contains: q } },
             { variant: { character: { name: { contains: q } } } },
+            { variant: { character: { series: { name: { contains: q } } } } },
             { variant: { name: { contains: q } } },
             { owner: { discordUsername: { contains: q } } },
             { owner: { discordId: { contains: q } } },
           ],
         }
-      : {},
-    include: cardInclude,
-    orderBy: { obtainedAt: "desc" },
-    take: 40,
-  });
-  res.json({ cards: cards.map(presentCard) });
+      : {}),
+  };
+  const [cards, total] = await Promise.all([
+    prisma.card.findMany({
+      where,
+      include: cardInclude,
+      orderBy: [{ obtainedAt: "desc" }, { id: "asc" }],
+      skip: offset,
+      take: limit,
+    }),
+    prisma.card.count({ where }),
+  ]);
+  res.json({ cards: cards.map(presentCard), total, offset, limit });
 });
 
 adminCardsRouter.get("/:id", async (req, res) => {
@@ -212,6 +310,7 @@ adminCardsRouter.post("/", async (req, res) => {
       include: cardInclude,
     });
   });
+  logAdminAction("card.create", card.id, `${card.variant?.character.name ?? variantId} · ${quality}`);
   res.status(201).json({ card: presentCard(card) });
 });
 
@@ -261,6 +360,7 @@ adminCardsRouter.patch("/:id", async (req, res) => {
     },
     include: cardInclude,
   });
+  logAdminAction("card.update", card.id, `${card.variant?.character.name ?? variantId ?? existing.id} · ${quality}`);
   res.json({ card: presentCard(card) });
 });
 
@@ -275,5 +375,6 @@ adminCardsRouter.delete("/:id", async (req, res) => {
     prisma.user.updateMany({ where: { lastGrabbedCardId: id }, data: { lastGrabbedCardId: null } }),
     prisma.card.delete({ where: { id } }),
   ]);
+  logAdminAction("card.delete", id, "");
   res.json({ ok: true });
 });

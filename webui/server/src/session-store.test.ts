@@ -82,3 +82,32 @@ test("an expired session is not returned", async () => {
   });
   assert.equal(await get("sid-3"), null);
 });
+
+test("legacy sessions gain metadata columns on backfill and malformed rows are skipped", async () => {
+  const storeModule = await import("./session-store.js");
+  await prisma.webSession.create({
+    data: {
+      sid: "sid-legacy-meta",
+      sess: JSON.stringify({
+        userId: "player-legacy",
+        userAgent: "OldBrowser/1",
+        ip: "192.0.2.5",
+        sessionStartedAt: 1_700_000_000_000,
+        lastSeenAt: 1_700_000_060_000,
+      }),
+      expired: BigInt(Date.now() + 60_000),
+    },
+  });
+  await prisma.webSession.create({
+    data: { sid: "sid-malformed", sess: "not json", expired: BigInt(Date.now() + 60_000) },
+  });
+  await storeModule.backfillSessionMetadata();
+  const filled = await prisma.webSession.findUnique({ where: { sid: "sid-legacy-meta" } });
+  assert.equal(filled?.userId, "player-legacy");
+  assert.equal(filled?.userAgent, "OldBrowser/1");
+  assert.equal(filled?.ip, "192.0.2.5");
+  assert.equal(filled?.sessionStartedAt?.getTime(), 1_700_000_000_000);
+  assert.equal(filled?.lastSeenAt?.getTime(), 1_700_000_060_000);
+  const malformed = await prisma.webSession.findUnique({ where: { sid: "sid-malformed" } });
+  assert.equal(malformed?.userId, null);
+});

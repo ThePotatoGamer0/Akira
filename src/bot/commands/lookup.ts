@@ -12,6 +12,7 @@ import {
   type Client,
   type StringSelectMenuInteraction,
 } from "discord.js";
+import { parseAliases } from "@akira/core/game/aliases.js";
 import { QUALITIES } from "@akira/core/game/balance.js";
 import { LOOKUP_PAGE_SIZE, editionCirculation, getLookupCharacter, searchCharacters } from "@akira/core/game/cards.js";
 import { editionIndexForVariant, editionOrder } from "@akira/core/game/editions.js";
@@ -32,13 +33,7 @@ function unpackQuery(packed: string): string {
 }
 
 function aliasCount(raw: string | null): number {
-  if (!raw) return 0;
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.length : 0;
-  } catch {
-    return 0;
-  }
+  return parseAliases(raw).length;
 }
 
 export { editionIndexForVariant };

@@ -1,6 +1,6 @@
 import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, type Client } from "discord.js";
 import { refreshCardCache } from "@akira/core/game/card-cache.js";
-import { HOST_DISCORD_ID } from "../host-gate.js";
+import { isHostDiscordId } from "../host-gate.js";
 import { clearDropShelf, DropShelfBusyError, pauseDropShelf, resumeDropShelf } from "../drop-shelf.js";
 import { removeInitLock, tryCreateInitLock } from "@akira/core/utils/init-lock.js";
 import { progressBar } from "@akira/core/utils/progress-bar.js";
@@ -55,7 +55,7 @@ export const refresh: AkiraCommand = {
     .setName("refresh")
     .setDescription("Pause Akira, redraw every cached card, and bring her back"),
   execute: async (interaction: ChatInputCommandInteraction, _client: Client) => {
-    if (interaction.user.id !== HOST_DISCORD_ID) {
+    if (!isHostDiscordId(interaction.user.id)) {
       if ("isChatInputCommand" in interaction && typeof interaction.isChatInputCommand === "function") {
         await interaction.reply({ content: "Akira doesn't recognize that command - try `/help`.", ephemeral: true }).catch(() => undefined);
       }

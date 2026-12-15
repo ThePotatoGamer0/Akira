@@ -2,7 +2,9 @@ import { Router } from "express";
 import type { CooldownType } from "@akira/core/generated/prisma/client.js";
 import { BUFF_KINDS, type BuffKind } from "@akira/core/game/buffs.js";
 import { prisma } from "../db/client.js";
-import { HOST_DISCORD_ID } from "../host.js";
+import { discordAvatarUrl } from "@akira/core/utils/discord-avatar.js";
+import { logAdminAction } from "../admin-audit.js";
+import { isHostDiscordId } from "../host.js";
 import { sanitizePreferredName } from "../utils/akira-address-name.js";
 
 export const adminPlayersRouter = Router();
@@ -44,17 +46,30 @@ adminPlayersRouter.get("/", async (req, res) => {
   const players = await prisma.user.findMany({
     where: playerQuery(q),
     orderBy: [{ discordUsername: "asc" }],
-    take: 40,
+    take: 60,
     select: {
       id: true,
       discordId: true,
       discordUsername: true,
       preferredName: true,
+      discordAvatar: true,
       bits: true,
       prestigeLevel: true,
+      _count: { select: { cards: true } },
     },
   });
-  res.json({ players });
+  res.json({
+    players: players.map((player) => ({
+      id: player.id,
+      discordId: player.discordId,
+      discordUsername: player.discordUsername,
+      preferredName: player.preferredName,
+      bits: player.bits,
+      prestigeLevel: player.prestigeLevel,
+      cardCount: player._count.cards,
+      avatarUrl: discordAvatarUrl(player.discordId, player.discordAvatar),
+    })),
+  });
 });
 
 adminPlayersRouter.get("/:id", async (req, res) => {
@@ -65,8 +80,10 @@ adminPlayersRouter.get("/:id", async (req, res) => {
       discordId: true,
       discordUsername: true,
       preferredName: true,
+      discordAvatar: true,
       bits: true,
       prestigeLevel: true,
+      _count: { select: { cards: true } },
       milestoneCount: true,
       milestoneProgress: true,
       passiveBitsBonus: true,
@@ -87,9 +104,12 @@ adminPlayersRouter.get("/:id", async (req, res) => {
     ? await prisma.series.findMany({ where: { id: { in: seriesIds } }, select: { id: true, slug: true } })
     : [];
   const slugOf = new Map(series.map((row) => [row.id, row.slug]));
+  const { _count, discordAvatar, ...rest } = player;
   res.json({
     player: {
-      ...player,
+      ...rest,
+      cardCount: _count.cards,
+      avatarUrl: discordAvatarUrl(player.discordId, discordAvatar),
       buffs: player.buffs.map((buff) => ({
         ...buff,
         expiresAt: buff.expiresAt.toISOString(),
@@ -122,6 +142,7 @@ adminPlayersRouter.post("/", async (req, res) => {
       },
       select: { id: true, discordId: true, discordUsername: true },
     });
+    logAdminAction("player.create", player.discordUsername ?? player.discordId, player.id);
     res.status(201).json({ player });
   } catch {
     res.status(409).json({ error: "A player with that Discord id or username already exists." });
@@ -188,10 +209,119 @@ adminPlayersRouter.patch("/:id", async (req, res) => {
       },
       select: { id: true },
     });
+    logAdminAction("player.update", player.id, "profile");
     res.json({ player });
   } catch {
     res.status(409).json({ error: "Another player already uses that Discord username." });
   }
+});
+
+adminPlayersRouter.post("/:id/clear-cooldowns", async (req, res) => {
+  const id = req.params["id"];
+  const player = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!player) {
+    res.status(404).json({ error: "Akira couldn't find that player." });
+    return;
+  }
+  const deleted = await prisma.cooldown.deleteMany({ where: { userId: id } });
+  logAdminAction("player.clear_cooldowns", id, `${deleted.count} cleared`);
+  res.json({ ok: true, cleared: deleted.count });
+});
+
+adminPlayersRouter.post("/:id/cancel-trades", async (req, res) => {
+  const id = req.params["id"];
+  const player = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!player) {
+    res.status(404).json({ error: "Akira couldn't find that player." });
+    return;
+  }
+  const [offers, trades] = await prisma.$transaction([
+    prisma.transferOffer.updateMany({
+      where: { status: "pending", OR: [{ fromUserId: id }, { toUserId: id }] },
+      data: { status: "cancelled" },
+    }),
+    prisma.multitrade.updateMany({
+      where: { status: { in: ["request", "open"] }, OR: [{ fromUserId: id }, { toUserId: id }] },
+      data: { status: "cancelled", closeReason: "admin" },
+    }),
+  ]);
+  logAdminAction("player.cancel_trades", id, `${offers.count} transfer(s), ${trades.count} multitrade(s)`);
+  res.json({ ok: true, offers: offers.count, trades: trades.count });
+});
+
+adminPlayersRouter.post("/:id/clear-drops", async (req, res) => {
+  const id = req.params["id"];
+  const player = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!player) {
+    res.status(404).json({ error: "Akira couldn't find that player." });
+    return;
+  }
+  const deleted = await prisma.drop.deleteMany({
+    where: {
+      OR: [{ dropperId: id }, { slots: { some: { claimedById: id } } }],
+    },
+  });
+  logAdminAction("player.clear_drops", id, `${deleted.count} drop(s)`);
+  res.json({ ok: true, cleared: deleted.count });
+});
+
+adminPlayersRouter.get("/:id/cards", async (req, res) => {
+  const id = req.params["id"];
+  const player = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+  if (!player) {
+    res.status(404).json({ error: "Akira couldn't find that player." });
+    return;
+  }
+  const cards = await prisma.card.findMany({
+    where: { ownerId: id },
+    include: {
+      variant: {
+        include: {
+          character: { include: { series: { select: { name: true } } } },
+        },
+      },
+    },
+    orderBy: { obtainedAt: "desc" },
+    take: 200,
+  });
+  res.json({
+    cards: cards.map((card) => ({
+      id: card.id,
+      printNumber: card.printNumber,
+      quality: card.quality,
+      frameId: card.frameId,
+      tag: card.tag,
+      alias: card.alias,
+      dye: card.dye,
+      variantId: card.variantId ?? card.assetKey ?? "",
+      variantName: card.variant?.name ?? "Deleted edition",
+      characterName: card.variant?.character.name ?? card.assetKey ?? "Deleted edition",
+      seriesName: card.variant?.character.series.name ?? "Deleted edition",
+      obtainedAt: card.obtainedAt.toISOString(),
+    })),
+  });
+});
+
+adminPlayersRouter.delete("/:id/cards/:cardId", async (req, res) => {
+  const id = req.params["id"];
+  const cardId = req.params["cardId"] ?? "";
+  const card = await prisma.card.findUnique({
+    where: { id: cardId },
+    select: { id: true, ownerId: true },
+  });
+  if (!card || card.ownerId !== id) {
+    res.status(404).json({ error: "Akira couldn't find that card on this player." });
+    return;
+  }
+  await prisma.$transaction([
+    prisma.user.updateMany({
+      where: { id, lastGrabbedCardId: cardId },
+      data: { lastGrabbedCardId: null },
+    }),
+    prisma.card.update({ where: { id: cardId }, data: { ownerId: null } }),
+  ]);
+  logAdminAction("player.return_card", id, cardId);
+  res.json({ ok: true });
 });
 
 adminPlayersRouter.put("/:id/buffs", async (req, res) => {
@@ -322,10 +452,11 @@ adminPlayersRouter.delete("/:id", async (req, res) => {
     res.status(404).json({ error: "Akira couldn't find that player." });
     return;
   }
-  if (player.discordId === HOST_DISCORD_ID) {
+  if (isHostDiscordId(player.discordId)) {
     res.status(400).json({ error: "Akira won't delete your own player record." });
     return;
   }
   await prisma.user.delete({ where: { id } });
+  logAdminAction("player.delete", player.discordId, id);
   res.json({ ok: true });
 });

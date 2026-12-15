@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { GameError } from "@akira/core/game/errors.js";
 import { claimDaily, readTimers } from "@akira/core/game/economy.js";
-import { claimMilestone, economySnapshot, giveToPool, prestigeCycle, buyShopBuff } from "@akira/core/game/live-buffs.js";
+import { claimMilestone, economySnapshot, giveToPool, poolSnapshot, prestigeCycle, buyShopBuff } from "@akira/core/game/live-buffs.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 export const economyRouter = Router();
@@ -90,8 +90,7 @@ economyRouter.get("/pool", authMiddleware, async (req, res) => {
     res.status(503).json({ error: "Server pool isn't configured yet (missing DISCORD_GUILD_ID)." });
     return;
   }
-  const view = await economySnapshot(req.user!.id, guildId);
-  res.json(view.pool);
+  res.json(await poolSnapshot(guildId));
 });
 
 economyRouter.post("/pool/contribute", authMiddleware, async (req, res) => {

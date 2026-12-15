@@ -2,12 +2,13 @@ import { EmbedBuilder, SlashCommandBuilder, type ChatInputCommandInteraction, ty
 import { FARM_MAX_MS, FARM_WAIT_MS, type FarmStatus } from "@akira/core/game/card-farm.js";
 import { farmAdvertisedUrls, farmCopyUrl } from "@akira/core/utils/lan-urls.js";
 import { rememberEphemeralDm } from "../dm-mailbox.js";
-import { HOST_DISCORD_ID } from "../host-gate.js";
+import { isHostDiscordId } from "../host-gate.js";
 import { clearDropShelf, DropShelfBusyError, pauseDropShelf, resumeDropShelf } from "../drop-shelf.js";
 import { removeInitLock, tryCreateInitLock } from "@akira/core/utils/init-lock.js";
 import { progressBar } from "@akira/core/utils/progress-bar.js";
 import { whenIconsSynced } from "../icon-sync.js";
 import type { AkiraCommand } from "../../types/commands.js";
+import { fetchWithTimeout } from "@akira/core/utils/fetch-timeout.js";
 
 function webuiBase(): string {
   const configured = process.env["WEBUI_INTERNAL_URL"]?.replace(/\/$/, "");
@@ -24,7 +25,7 @@ function internalHeaders(): Record<string, string> {
 }
 
 async function farmRequest(method: string, path: string): Promise<Response> {
-  return fetch(`${webuiBase()}${path}`, { method, headers: internalHeaders() });
+  return fetchWithTimeout(`${webuiBase()}${path}`, { method, headers: internalHeaders() });
 }
 
 function farmEmbed(text: string, ratio: number): EmbedBuilder {
@@ -137,7 +138,7 @@ export const farm: AkiraCommand = {
       option.setName("action").setDescription("Write cancel to stop waiting").setRequired(false),
     ),
   execute: async (interaction: ChatInputCommandInteraction, _client: Client) => {
-    if (interaction.user.id !== HOST_DISCORD_ID) {
+    if (!isHostDiscordId(interaction.user.id)) {
       await interaction.reply({ content: "Akira doesn't recognize that command - try `/help`.", ephemeral: true }).catch(() => undefined);
       return;
     }

@@ -1,0 +1,46 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+	"files": {
+		"includes": [
+			"**",
+			"!**/node_modules",
+			"!**/dist",
+			"!**/generated",
+			"!docs",
+			"!assets",
+			"!input",
+			"!production",
+			"!webui/client/src/styles.css"
+		]
+	},
+	"formatter": { "enabled": false },
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"useExhaustiveDependencies": "off",
+				"noChildrenProp": "off"
+			},
+			"suspicious": {
+				"useIterableCallbackReturn": "off",
+				"noArrayIndexKey": "off",
+				"noImplicitAnyLet": "off"
+			},
+			"a11y": {
+				"noStaticElementInteractions": "off",
+				"useKeyWithClickEvents": "off",
+				"useSemanticElements": "off",
+				"noAriaHiddenOnFocusable": "off",
+				"noAutofocus": "off",
+				"noLabelWithoutControl": "off",
+				"noNoninteractiveElementToInteractiveRole": "off",
+				"noSvgWithoutTitle": "off",
+				"useAriaPropsSupportedByRole": "off"
+			},
+			"security": {
+				"noDangerouslySetInnerHtml": "off"
+			}
+		}
+	}
+}

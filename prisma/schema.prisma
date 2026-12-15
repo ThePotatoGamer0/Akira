@@ -80,6 +80,8 @@ model CardVariant {
   cards        Card[]
   dropSlots    DropSlot[]
   printCounter PrintCounter?
+
+  @@unique([characterId, name])
 }
 
 model Card {
@@ -191,6 +193,17 @@ model RemovedCard {
   removedAt     DateTime @default(now())
 
   @@index([removedAt])
+}
+
+/** Short-lived one-time WebUI login / step-up codes, stored as keyed hashes. */
+model VerificationCode {
+  codeHash  String   @id
+  userId    String
+  purpose   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 /** One row. The last time the bot process was alive, and whether it exited on purpose. */

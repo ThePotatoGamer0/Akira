@@ -48,6 +48,10 @@ if (!token) {
   console.error("DISCORD_TOKEN is missing.");
   process.exit(1);
 }
+if (process.env["NODE_ENV"] === "production" && !process.env["AKIRA_INTERNAL_SECRET"]?.trim()) {
+  console.error("AKIRA_INTERNAL_SECRET is required in production.");
+  process.exit(1);
+}
 
 let shuttingDown = false;
 

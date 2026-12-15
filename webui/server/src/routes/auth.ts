@@ -15,12 +15,16 @@ import {
   profileForActivityToken,
   userForDiscordAccount,
 } from "../utils/discord-activity.js";
-import { createVerificationCode, consumeVerificationCode } from "../utils/verificationCodes.js";
+import {
+  createVerificationCode,
+  consumeVerificationCode,
+  discardVerificationCode,
+} from "../utils/verificationCodes.js";
 import { sendVerificationDm } from "../utils/notify-bot.js";
 import { checkRateLimit } from "../utils/rateLimit.js";
 import { webauthnConfig } from "../utils/webauthn.js";
 import { deviceLabel } from "../utils/device-label.js";
-import { userIsAdmin, HOST_DISCORD_ID } from "../host.js";
+import { isHostDiscordId, userIsAdmin } from "../host.js";
 import { seriesTitleStyle } from "@akira/core/game/series-meta.js";
 import { discordAvatarUrl } from "@akira/core/utils/discord-avatar.js";
 import { akiraAddressName, sanitizePreferredName } from "../utils/akira-address-name.js";
@@ -30,6 +34,8 @@ const SERIES_TITLES = new Set(["romaji", "english"]);
 const CHALLENGE_MS = 5 * 60 * 1000;
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
+/** A real bcrypt hash of a throwaway value; keeps the unknown-user path's work similar. */
+const DUMMY_PASSWORD_HASH = "$2b$10$WYKJKecSPjoOWCU1XYZXlOCQ4MQtc6UqhUgnkLgOd59f/x9061QpO";
 
 type AuthenticationResponse = Parameters<typeof verifyAuthenticationResponse>[0]["response"];
 type RegistrationResponse = Parameters<typeof verifyRegistrationResponse>[0]["response"];
@@ -84,16 +90,22 @@ function normalizeAddress(value: string | null | undefined): string {
   return trimmed.replace(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i, "$1");
 }
 
-/** Prefer a real IPv4 client address, but keep the IPv6 one when that is all the proxy saw. */
+/**
+ * Prefer a real IPv4 client address, but keep the IPv6 one when that is all the proxy saw.
+ * X-Forwarded-For is only honoured through Express's configured trust proxy; Cloudflare's
+ * header is only trusted when TRUST_CLOUDFLARE is not disabled.
+ */
 function clientIp(req: Request): string {
-  const forwarded = req.get("x-forwarded-for")?.split(",")[0];
-  const candidates = [req.get("cf-connecting-ip"), forwarded, req.ip]
-    .map(normalizeAddress)
-    .filter(Boolean);
-  const ipv4 = candidates.find((ip) => isIP(ip) === 4);
+  const candidates: Array<string | undefined> = [];
+  if (process.env["TRUST_CLOUDFLARE"] !== "0") {
+    candidates.push(req.get("cf-connecting-ip") ?? undefined);
+  }
+  candidates.push(req.ip, req.socket.remoteAddress ?? undefined);
+  const normalized = candidates.map(normalizeAddress).filter(Boolean);
+  const ipv4 = normalized.find((ip) => isIP(ip) === 4);
   if (ipv4) return ipv4;
-  if (candidates[0]) return candidates[0];
-  return normalizeAddress(req.socket.remoteAddress) || "unknown";
+  if (normalized[0]) return normalized[0];
+  return "unknown";
 }
 
 function rateLimited(res: Response): void {
@@ -168,19 +180,6 @@ function publicSessionId(sid: string): string {
   return createHash("sha256").update(sid).digest("hex").slice(0, 16);
 }
 
-function sessionData(sess: string): Record<string, unknown> {
-  try {
-    const data = JSON.parse(sess) as unknown;
-    return data && typeof data === "object" ? (data as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function dateFrom(value: unknown): Date | null {
-  return typeof value === "number" && Number.isFinite(value) ? new Date(value) : null;
-}
-
 function transportsOf(value: string | null): string[] | undefined {
   if (!value) return undefined;
   try {
@@ -228,7 +227,6 @@ authRouter.get("/lookup", async (req, res) => {
       discordUsername: true,
       preferredName: true,
       passwordHash: true,
-      _count: { select: { passkeys: true } },
     },
   });
   if (!user) {
@@ -240,7 +238,6 @@ authRouter.get("/lookup", async (req, res) => {
     username: user.discordUsername,
     displayName: akiraAddressName(user),
     hasPassword: Boolean(user.passwordHash),
-    hasPasskey: user._count.passkeys > 0,
   });
 });
 
@@ -271,11 +268,12 @@ authRouter.post("/init", async (req, res) => {
     });
     return;
   }
-  const issued = createVerificationCode(user.id, "login");
+  const issued = await createVerificationCode(user.id, "login");
   try {
     await sendVerificationDm(user.discordId, issued.code, issued.expiresAt);
   } catch (e) {
     console.error(e);
+    await discardVerificationCode(issued.code).catch(() => undefined);
     res.status(502).json({
       error: "Akira couldn't reach the bot to send your DM. Try again soon.",
       code: "dm_failed",
@@ -299,7 +297,7 @@ authRouter.post("/verify", async (req, res) => {
     res.status(400).json({ error: "Akira needs that one-time code." });
     return;
   }
-  const userId = consumeVerificationCode(code, "login");
+  const userId = await consumeVerificationCode(code, "login");
   if (!userId) {
     res.status(400).json({
       error: "That code is wrong or expired. Start again from the login screen.",
@@ -333,6 +331,7 @@ authRouter.post("/login", async (req, res) => {
     return;
   }
   const user = await prisma.user.findFirst({ where: { discordUsername: norm } });
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
   if (!user) {
     res.status(404).json({ error: "No player found for that username.", code: "no_account" });
     return;
@@ -344,7 +343,6 @@ authRouter.post("/login", async (req, res) => {
     });
     return;
   }
-  const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
     res.status(401).json({ error: "That password doesn't match.", code: "invalid_password" });
     return;
@@ -605,11 +603,12 @@ authRouter.post("/step-up/init", authMiddleware, async (req, res) => {
     rateLimited(res);
     return;
   }
-  const issued = createVerificationCode(req.user!.id, "step-up");
+  const issued = await createVerificationCode(req.user!.id, "step-up");
   try {
     await sendVerificationDm(req.user!.discordId, issued.code, issued.expiresAt);
   } catch (e) {
     console.error(e);
+    await discardVerificationCode(issued.code).catch(() => undefined);
     res.status(502).json({
       error: "Akira couldn't reach the bot to send your DM. Try again soon.",
       code: "dm_failed",
@@ -629,7 +628,7 @@ authRouter.post("/step-up/verify", authMiddleware, async (req, res) => {
     return;
   }
   const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
-  const userId = code ? consumeVerificationCode(code, "step-up") : null;
+  const userId = code ? await consumeVerificationCode(code, "step-up") : null;
   if (!userId || userId !== req.user!.id) {
     res.status(400).json({ error: "That code is wrong or expired.", code: "invalid_code" });
     return;
@@ -643,53 +642,47 @@ authRouter.get("/sessions", authMiddleware, async (req, res) => {
   const now = BigInt(Date.now());
   const rows = await prisma.webSession.findMany({
     where: {
+      userId: req.user!.id,
       expired: { gte: now },
-      OR: [{ userId: req.user!.id }, { userId: null }],
+    },
+    select: {
+      sid: true,
+      expired: true,
+      userAgent: true,
+      ip: true,
+      sessionStartedAt: true,
+      lastSeenAt: true,
     },
     orderBy: { expired: "desc" },
   });
   const currentId = publicSessionId(req.sessionID);
-  const sessions = rows
-    .map((row) => {
-      const data = sessionData(row.sess);
-      const userId = row.userId ?? (typeof data.userId === "string" ? data.userId : null);
-      return { row, data, userId };
-    })
-    .filter((entry) => entry.userId === req.user!.id)
-    .map(({ row, data }) => {
-      const id = publicSessionId(row.sid);
-      const started = row.sessionStartedAt ?? dateFrom(data.sessionStartedAt) ?? dateFrom(data.createdAt);
-      const lastSeen = row.lastSeenAt ?? dateFrom(data.lastSeenAt);
-      return {
-        id,
-        current: id === currentId,
-        device: deviceLabel(row.userAgent ?? (typeof data.userAgent === "string" ? data.userAgent : null)),
-        ip: row.ip ?? (typeof data.ip === "string" ? data.ip : null),
-        startedAt: started?.toISOString() ?? null,
-        lastSeenAt: lastSeen?.toISOString() ?? null,
-        expiresAt: new Date(Number(row.expired)).toISOString(),
-      };
-    });
+  const sessions = rows.map((row) => {
+    const id = publicSessionId(row.sid);
+    return {
+      id,
+      current: id === currentId,
+      device: deviceLabel(row.userAgent),
+      ip: row.ip,
+      startedAt: row.sessionStartedAt?.toISOString() ?? null,
+      lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
+      expiresAt: new Date(Number(row.expired)).toISOString(),
+    };
+  });
   res.json({ sessions });
 });
 
 authRouter.delete("/sessions/:id", authMiddleware, async (req, res) => {
   const id = typeof req.params.id === "string" ? req.params.id : "";
   const rows = await prisma.webSession.findMany({
-    where: { OR: [{ userId: req.user!.id }, { userId: null }] },
-    select: { sid: true, sess: true, userId: true },
+    where: { userId: req.user!.id },
+    select: { sid: true },
   });
-  const target = rows.find((row) => {
-    if (publicSessionId(row.sid) !== id) return false;
-    if (row.userId === req.user!.id) return true;
-    const data = sessionData(row.sess);
-    return !row.userId && data.userId === req.user!.id;
-  });
+  const target = rows.find((row) => publicSessionId(row.sid) === id);
   if (!target) {
     res.status(404).json({ error: "Akira couldn't find that session.", code: "not_found" });
     return;
   }
-  await prisma.webSession.delete({ where: { sid: target.sid } });
+  await prisma.webSession.deleteMany({ where: { sid: target.sid, userId: req.user!.id } });
   res.json({ ok: true });
 });
 
@@ -768,7 +761,7 @@ authRouter.delete("/me", authMiddleware, async (req, res) => {
     res.status(400).json({ error: "Type your Discord handle to confirm." });
     return;
   }
-  if (u.discordId === HOST_DISCORD_ID) {
+  if (isHostDiscordId(u.discordId)) {
     res.status(400).json({ error: "Akira won't delete the host account from the WebUI." });
     return;
   }

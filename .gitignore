@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
 *.db
 *.db-journal
 *.db-wal
@@ -24,3 +26,6 @@ prisma/*.db.*
 # Production database copies used for migration testing. Never commit these.
 /production/
 .env.turso-test
+
+# Local production runbook; contains host details, never commit.
+/PRODUCTION.md

@@ -1,6 +1,6 @@
 name: Build and Push Image
 
-# Publishes the bot and WebUI API image on every push to main.
+# Publishes the bot and WebUI API image on every push to main, after CI passes.
 
 on:
   push:
@@ -8,16 +8,54 @@ on:
       - main
 
 jobs:
-  build:
+  ci:
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: file:/tmp/akira-ci.db
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install client dependencies
+        run: npm --prefix webui/client ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Check package versions
+        run: npm run version:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
     permissions:
       contents: read
       packages: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Read build metadata
         id: build-meta
@@ -25,24 +63,24 @@ jobs:
 
       # Sets up QEMU emulator so the AMD64 runner can build ARM64 layers
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Log in to the Container registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
           push: true
-          # Instructs Docker to build for both platforms
+          # Instructs the Docker build for both platforms
           platforms: linux/amd64,linux/arm64
           # Disables the feature causing the 'unknown/unknown' tag
           provenance: false

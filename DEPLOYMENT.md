@@ -1,4 +1,4 @@
-# Deploying Akira 1.6.0
+# Deploying Akira
 
 This is the hosted path we use for the public Akira: one Oracle Always Free VM in Frankfurt and a Turso database in Frankfurt. The same image still runs on a Pi with a local SQLite file.
 
@@ -46,6 +46,8 @@ WEBAUTHN_ORIGINS=https://your-client-domain.example,http://localhost:5173
 the client domain changes, so pick the final domain before players enroll.
 
 Keep `.env` only on the host. Do not commit it.
+
+Before upgrading or starting, make sure the host `.env` has `SESSION_SECRET` and `AKIRA_INTERNAL_SECRET` set to long random strings. In production Akira refuses to start without them.
 
 ## 3. Start the stack
 

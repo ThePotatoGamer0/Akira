@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "@akira/core/utils/fetch-timeout.js";
 import { prisma } from "../db/client.js";
 import { sanitizeDiscordAvatarHash } from "@akira/core/utils/discord-avatar.js";
 
@@ -12,7 +13,7 @@ function normalizeUsername(username: string): string {
 }
 
 async function discordProfile(accessToken: string): Promise<DiscordProfile | null> {
-  const res = await fetch("https://discord.com/api/v10/users/@me", {
+  const res = await fetchWithTimeout("https://discord.com/api/v10/users/@me", {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) return null;
@@ -31,7 +32,7 @@ export async function exchangeActivityCode(code: string): Promise<string | null>
   if (!clientId || !clientSecret) {
     throw new Error("DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET are required for the activity.");
   }
-  const res = await fetch("https://discord.com/api/oauth2/token", {
+  const res = await fetchWithTimeout("https://discord.com/api/oauth2/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({

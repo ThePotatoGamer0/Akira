@@ -5,6 +5,7 @@ import { prisma } from "../db/client.js";
 import { editionOrder } from "./editions.js";
 import { GameError } from "./errors.js";
 import { seriesCoverPath, variantArtPath } from "../utils/paths.js";
+import { parseAliases } from "./aliases.js";
 import { rankCharacters, rankSeries } from "./search-records.js";
 import { displaySeriesName, type SeriesTitleStyle } from "./series-meta.js";
 
@@ -66,13 +67,7 @@ export function sortSeriesCharacters<T extends { owned: boolean; name: string }>
 }
 
 function aliasesOf(raw: string | null): string[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
+  return parseAliases(raw);
 }
 
 type CoverSource = {

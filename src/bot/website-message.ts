@@ -13,6 +13,7 @@ import {
 } from "discord.js";
 import { prisma } from "@akira/core/db/client.js";
 import { resolveDropChannelId } from "@akira/core/game/drops.js";
+import { fetchWithTimeout } from "@akira/core/utils/fetch-timeout.js";
 import { isInitLocked } from "@akira/core/utils/init-lock.js";
 import { syncDiscordUsernameForWebUi } from "./sync-webui-username.js";
 
@@ -107,7 +108,7 @@ function allowedRemote(raw: string): URL | null {
 async function readRemote(raw: string, name: string): Promise<AttachmentBuilder> {
   const target = allowedRemote(raw);
   if (!target) throw new WebsitePostError("Akira couldn't use that attachment.", 400);
-  const res = await fetch(target, { redirect: "follow" });
+  const res = await fetchWithTimeout(target, { redirect: "follow" }, 15_000);
   const finalUrl = allowedRemote(res.url);
   if (!res.ok || !finalUrl) throw new WebsitePostError("Akira couldn't fetch that attachment.", 400);
   const buf = Buffer.from(await res.arrayBuffer());

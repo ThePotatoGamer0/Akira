@@ -7,6 +7,7 @@ import { collectionPrefilter, rankCollection, type SearchableCard } from "@akira
 import { displaySeriesName, seriesTitleStyle } from "@akira/core/game/series-meta.js";
 import { applyTag, clearTag, createTag, deleteTag, listTags } from "@akira/core/game/tags.js";
 import { prisma } from "../db/client.js";
+import { userIsAdmin } from "../host.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { akiraAddressName } from "../utils/akira-address-name.js";
 
@@ -67,8 +68,8 @@ export const collectionRouter = Router();
 
 collectionRouter.use(authMiddleware);
 
-function ownerOrAdmin(viewerId: string, isAdmin: boolean, userId: string): boolean {
-  return viewerId === userId || isAdmin;
+function ownerOrAdmin(viewerId: string, viewerIsAdmin: boolean, userId: string): boolean {
+  return viewerId === userId || viewerIsAdmin;
 }
 
 function gameMessage(err: unknown): string {
@@ -215,7 +216,7 @@ function compareCards(order: CollectionOrder, a: SortRow, b: SortRow): number {
 collectionRouter.get("/:userId/studio", async (req, res) => {
   const userId = req.params["userId"] ?? "";
   const viewer = req.user!;
-  if (!ownerOrAdmin(viewer.id, viewer.isAdmin, userId)) {
+  if (!ownerOrAdmin(viewer.id, userIsAdmin(viewer), userId)) {
     res.status(403).json({ error: "Akira can only show that collection to its owner (or an admin)." });
     return;
   }

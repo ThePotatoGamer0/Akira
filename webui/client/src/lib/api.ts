@@ -144,18 +144,45 @@ export function apiDebugInfo(): {
   };
 }
 
-/** True when GET /health returns `{ ok: true }`. A dropped connection counts as down. */
-export async function apiIsUp(timeoutMs = 5000): Promise<boolean> {
+export type ApiHealth = {
+  ok: boolean;
+  version: string | null;
+  buildTime: string | null;
+  time: string | null;
+};
+
+/** Read the API health/version document. Returns null when the API cannot be reached. */
+export async function apiHealth(timeoutMs = 5000): Promise<ApiHealth | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(apiUrl("/health"), { signal: ctrl.signal, credentials: "include" });
-    if (!res.ok) return false;
-    const body = (await res.json().catch(() => null)) as { ok?: unknown } | null;
-    return body?.ok === true;
+    const res = await fetch(apiUrl("/health"), {
+      signal: ctrl.signal,
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, version: null, buildTime: null, time: null };
+    const body = (await res.json().catch(() => null)) as {
+      ok?: unknown;
+      version?: unknown;
+      buildTime?: unknown;
+      time?: unknown;
+    } | null;
+    return {
+      ok: body?.ok === true,
+      version: typeof body?.version === "string" ? body.version : null,
+      buildTime: typeof body?.buildTime === "string" ? body.buildTime : null,
+      time: typeof body?.time === "string" ? body.time : null,
+    };
   } catch {
-    return false;
+    return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** True when GET /health returns `{ ok: true }`. A dropped connection counts as down. */
+export async function apiIsUp(timeoutMs = 5000): Promise<boolean> {
+  const health = await apiHealth(timeoutMs);
+  return health?.ok === true;
 }

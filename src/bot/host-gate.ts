@@ -1,7 +1,16 @@
 import { DiscordAPIError, type Guild } from "discord.js";
+import { adminDiscordIds } from "@akira/core/game/admin.js";
 
-/** Collaborative commands only run in servers this member belongs to. */
+/** The main dev account is the built-in host; AKIRA_ADMIN_DISCORD_IDS can replace it for self-hosters. */
 export const HOST_DISCORD_ID = "639906782658953256";
+
+function hostIds(): ReadonlySet<string> {
+  return adminDiscordIds();
+}
+
+export function isHostDiscordId(discordId: string): boolean {
+  return hostIds().has(discordId);
+}
 
 const COLLABORATIVE: Record<string, string> = {
   drop: "drop",
@@ -25,25 +34,28 @@ function unknownMember(err: unknown): boolean {
   return typeof err === "object" && err !== null && "code" in err && err.code === 10007;
 }
 
-/** True when the host is in the member list. A missing guild is a private server. Transient lookup errors stay open. */
+/** True when a host account is in the member list. A missing guild is a private server. Transient lookup errors stay open. */
 export async function hostIsInGuild(guild: Guild | null): Promise<boolean> {
   if (!guild) return false;
-  if (guild.members.cache.has(HOST_DISCORD_ID)) {
+  const ids = [...hostIds()];
+  if (ids.length === 0) return false;
+  if (ids.some((id) => guild.members.cache.has(id))) {
     presence.set(guild.id, { at: Date.now(), present: true });
     return true;
   }
   const cached = presence.get(guild.id);
   if (cached && Date.now() - cached.at < PRESENCE_MS) return cached.present;
-  try {
-    await guild.members.fetch(HOST_DISCORD_ID);
-    presence.set(guild.id, { at: Date.now(), present: true });
-    return true;
-  } catch (err) {
-    if (unknownMember(err)) {
-      presence.set(guild.id, { at: Date.now(), present: false });
-      return false;
+  for (const hostId of ids) {
+    try {
+      await guild.members.fetch(hostId);
+      presence.set(guild.id, { at: Date.now(), present: true });
+      return true;
+    } catch (err) {
+      if (unknownMember(err)) continue;
+      console.error("Couldn't check the member list.", err);
+      return true;
     }
-    console.error("Couldn't check the member list.", err);
-    return true;
   }
+  presence.set(guild.id, { at: Date.now(), present: false });
+  return false;
 }

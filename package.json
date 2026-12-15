@@ -1,6 +1,6 @@
 {
   "name": "akira",
-  "version": "1.6.2-hotfix",
+  "version": "1.7.0",
   "description": "The Akira Discord bot.",
   "main": "index.js",
   "scripts": {
@@ -13,13 +13,16 @@
     "build": "prisma generate && node scripts/build.mjs",
     "typecheck": "tsc --noEmit && npm run typecheck --workspaces --if-present && npm --prefix webui/client run typecheck",
     "generate": "tsx src/init/generator/index.ts",
-    "test": "DATABASE_URL=${DATABASE_URL:-file:/tmp/akira-test-import-only.db} node --import tsx --test packages/core/src/game/*.test.ts packages/core/src/renderer/*.test.ts packages/core/src/farm/*.test.ts packages/core/src/utils/*.test.ts src/bot/*.test.ts src/init/*.test.ts modules/discord-log-html/src/*.test.ts webui/server/src/*.test.ts webui/server/src/utils/*.test.ts webui/client/src/lib/*.test.ts",
+    "test": "node scripts/run-tests.mjs",
     "farm": "tsx packages/core/src/farm/cli.ts",
     "icons": "tsx src/bot/icon-sync.ts",
     "portraits": "tsx scripts/fetch-portraits.ts",
     "portraits:install": "tsx scripts/install-portraits.ts",
     "covers": "tsx scripts/fetch-covers.ts",
-    "titles": "tsx scripts/fetch-titles.ts"
+    "titles": "tsx scripts/fetch-titles.ts",
+    "lint": "biome lint src packages/core/src webui/server/src webui/client/src modules scripts",
+    "format": "biome format --write src packages/core/src webui/server/src webui/client/src modules scripts",
+    "version:check": "node scripts/check-version.mjs"
   },
   "keywords": [],
   "author": "",
@@ -40,6 +43,7 @@
     "ws": "^8.22.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^25.5.0",
     "esbuild": "^0.28.1",
     "node-gyp": "^13.0.0",

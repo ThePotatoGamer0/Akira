@@ -14,7 +14,6 @@ type Lookup = {
   username?: string;
   displayName?: string;
   hasPassword?: boolean;
-  hasPasskey?: boolean;
 };
 
 export function UsernamePage(props: { auth: Auth; next: string }) {

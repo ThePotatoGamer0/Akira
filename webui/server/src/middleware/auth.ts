@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 import { prisma } from "../db/client.js";
-import { HOST_DISCORD_ID } from "../host.js";
 import { userForActivityToken } from "../utils/discord-activity.js";
 
 function normalizeUsername(s: string): string {
@@ -20,9 +19,6 @@ async function userFromRequest(req: Request) {
     : typeof req.session.userId === "string"
       ? await prisma.user.findUnique({ where: { id: req.session.userId } })
       : null;
-  if (user && user.discordId === HOST_DISCORD_ID && !user.isAdmin) {
-    return prisma.user.update({ where: { id: user.id }, data: { isAdmin: true } });
-  }
   return user;
 }
 

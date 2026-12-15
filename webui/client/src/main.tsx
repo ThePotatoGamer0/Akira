@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App.js";
+import { VersionPill } from "./components/VersionPill.js";
 import { ToastProvider } from "./components/Toast.js";
 import { installDebugCapture } from "./lib/debugCapture.js";
 import { installHaptics } from "./lib/haptics.js";
@@ -19,6 +20,7 @@ createRoot(el).render(
     <BrowserRouter>
       <ToastProvider>
         <App />
+        <VersionPill />
       </ToastProvider>
     </BrowserRouter>
   </StrictMode>,

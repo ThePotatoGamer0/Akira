@@ -168,8 +168,8 @@ function formatsFor(files: CardImageFile[], kind: CardImageKind): CardAnimationF
 }
 
 export type CardRenderSources = {
-  artPath: string;
-  frame: FrameAsset;
+  artPath?: string;
+  frame?: FrameAsset;
   /** When false, the still is always drawn again. Farm work uses that. */
   reuseStill?: boolean;
   /**
@@ -273,6 +273,19 @@ export async function writeCardImages(
       fileName: file.fileName,
     }), file.data);
   }
+}
+
+/** Render a card image without reading or writing the card cache. Used by the admin preview. */
+export async function renderCardPreview(
+  request: Omit<CardImageRequest, "kind">,
+  kind: CardImageKind = "normal",
+  format: CardAnimationFormat = "apng",
+): Promise<Buffer> {
+  const files = await renderCardFiles(request, [{ kind, format }], { reuseStill: false });
+  const wanted = cacheFileName(kind, format);
+  const match = files.find((file) => file.fileName === wanted);
+  if (!match) throw new GameError("preview", "Akira couldn't draw that preview.");
+  return match.data;
 }
 
 export async function ensureCardImage(request: CardImageRequest, format: CardAnimationFormat = "gif"): Promise<string> {

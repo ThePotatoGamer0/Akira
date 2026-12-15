@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch, apiIsUp, apiProbe } from "../lib/api.js";
 import { applyCollectionPrefs } from "../lib/collectionPrefs.js";
 import { clearCachedMe, readCachedMe, writeCachedMe } from "../lib/offlineCache.js";
@@ -17,6 +17,8 @@ export function useAuth() {
   const [error, setError] = useState<string | null>(null);
   const [apiUp, setApiUp] = useState(false);
   const [liveRev, setLiveRev] = useState(0);
+  const meSnapshot = useRef("");
+  const profileChanged = useRef(false);
 
   const isDiscordActivity = useMemo(() => isDiscordActivityContext(), []);
 
@@ -37,6 +39,9 @@ export function useAuth() {
     }
     const data = (await res.json()) as Me;
     const next = applyCollectionPrefs(data);
+    const snapshot = JSON.stringify(next);
+    profileChanged.current = snapshot !== meSnapshot.current;
+    meSnapshot.current = snapshot;
     writeCachedMe(next);
     setMe(next);
     setError(null);
@@ -152,11 +157,14 @@ export function useAuth() {
   }, [sdkState, refreshMe]);
 
   const pollLive = useCallback(() => {
-    void refreshMe();
-    setLiveRev((value) => value + 1);
+    void refreshMe().then(() => {
+      // Only pages with liveRev subscribers refetch when the profile actually changes.
+      if (profileChanged.current) setLiveRev((value) => value + 1);
+    });
   }, [refreshMe]);
 
-  useVisiblePoll(pollLive, 4000, Boolean(apiUp && me && !loading && !isDiscordActivity));
+  // One cheap /auth/me check per minute instead of fanning out every 4 seconds.
+  useVisiblePoll(pollLive, 60_000, Boolean(apiUp && me && !loading && !isDiscordActivity));
 
   return {
     isDiscordActivity,

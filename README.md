@@ -56,13 +56,17 @@ Each push to `main` builds `ghcr.io/thepotatogamer0/akira-bot:latest` for amd64 
 | --- | --- |
 | `DATABASE_URL` | Required. `file:/data/akira.db`, or a remote `https://` / `libsql://` URL. Use `https://` for Turso; it measured faster. |
 | `DATABASE_AUTH_TOKEN` | Required only for a remote database. |
+| `TURSO_DASHBOARD_URL` | Optional. Overrides the Turso dashboard link shown on the Admin Overview when using a hosted database. |
 | `DISCORD_TOKEN` | The bot token. |
 | `DISCORD_CLIENT_ID` | The application id. |
 | `DISCORD_CLIENT_SECRET` | The application secret. The activity uses it to match a Discord username to a player. |
 | `DISCORD_GUILD_ID` | The server that already has a drop channel from `DISCORD_DROP_CHANNEL_ID`. Slash commands register in every server she joins. Leave the guild id empty to register slash commands globally instead. |
 | `DISCORD_DROP_CHANNEL_ID` | The drop channel for `DISCORD_GUILD_ID`. Other servers stay quiet until an admin runs `aset` in the channel they want. |
-| `AKIRA_INTERNAL_SECRET` | A long random string. The API uses it to ask the bot to send sign-in codes. |
-| `SESSION_SECRET` | A different long random string for login cookies. Keep it stable across restarts. |
+| `AKIRA_INTERNAL_SECRET` | A long random string. Required in production. The API uses it to ask the bot to send sign-in codes. |
+| `SESSION_SECRET` | A different long random string for login cookies. Required in production - Akira refuses to start without it. Keep it stable across restarts. |
+| `AKIRA_ADMIN_DISCORD_IDS` | Optional comma-separated Discord ids that always have admin access and count as the host for collaborative commands (drop/pool/set). Unset uses the main dev host id. |
+| `TRUST_PROXY` | Optional Express trust proxy setting. Defaults to `1`; set to `false` if port 3333 is exposed directly. |
+| `TRUST_CLOUDFLARE` | Optional; defaults to `1`. Set to `0` when not behind Cloudflare so `CF-Connecting-IP` is ignored for rate limits. |
 | `WEBUI_ORIGINS` | The client's public address, for example `https://akira.vercel.app`. A star covers one site and its subdomains, for example `https://*.potatogamer.uk`. Separate several addresses with commas. |
 | `WEBAUTHN_RP_ID` | The client's registrable domain, for example `akira.example.com`. Passkeys are origin-bound; changing domains later invalidates them. Leave empty to disable passkeys. |
 | `WEBAUTHN_ORIGINS` | Exact client origin(s) for passkeys, comma-separated, for example `https://akira.example.com,http://localhost:5173`. Wildcards are not supported here. |

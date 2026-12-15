@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { URL } from "node:url";
 import type { Client } from "discord.js";
@@ -41,11 +42,17 @@ export function startInternalApi(bot: Client): void {
     return;
   }
 
+  const expectedAuth = Buffer.from(`Bearer ${secret}`);
+  const authorized = (header: string | string[] | undefined): boolean => {
+    const value = Array.isArray(header) ? header[0] : header;
+    const got = Buffer.from(value ?? "");
+    return got.length === expectedAuth.length && timingSafeEqual(got, expectedAuth);
+  };
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
-      const auth = req.headers["authorization"];
-      if (auth !== `Bearer ${secret}`) {
+      if (!authorized(req.headers["authorization"])) {
         res.writeHead(401).end("unauthorized");
         return;
       }
@@ -211,7 +218,7 @@ export function startInternalApi(bot: Client): void {
   bindDropLive(bot);
   server.on("upgrade", (req, socket, head) => {
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
-    if (url.pathname !== "/internal/drop-live" || req.headers["authorization"] !== `Bearer ${secret}`) {
+    if (url.pathname !== "/internal/drop-live" || !authorized(req.headers["authorization"])) {
       socket.destroy();
       return;
     }
@@ -223,7 +230,10 @@ export function startInternalApi(bot: Client): void {
     });
   });
 
-  server.listen(port, "0.0.0.0", () => {
-    console.log(`Akira internal API listening on ${port} (health, dm-verify, queue-reminder, drop-log, channel-message, channel-action)`);
+  server.headersTimeout = 20_000;
+  server.requestTimeout = 120_000;
+  server.keepAliveTimeout = 65_000;
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`Akira internal API listening on 127.0.0.1:${port} (health, dm-verify, queue-reminder, drop-log, channel-message, channel-action)`);
   });
 }

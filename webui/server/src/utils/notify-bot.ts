@@ -1,19 +1,16 @@
+import { fetchWithTimeout } from "@akira/core/utils/fetch-timeout.js";
+
 /**
  * Ask the Discord bot (internal HTTP) to DM a verification code.
+ * Missing configuration is an error; codes must never be written to logs.
  */
 export async function sendVerificationDm(discordId: string, code: string, expiresAt: number): Promise<void> {
   const base = process.env["BOT_INTERNAL_URL"]?.replace(/\/$/, "");
   const secret = process.env["AKIRA_INTERNAL_SECRET"] ?? "";
   if (!base || !secret) {
-    console.warn(
-      "[webui] BOT_INTERNAL_URL or AKIRA_INTERNAL_SECRET missing - verification code (dev only):",
-      code,
-      "discordId:",
-      discordId,
-    );
-    return;
+    throw new Error("BOT_INTERNAL_URL and AKIRA_INTERNAL_SECRET are required to send verification codes.");
   }
-  const res = await fetch(`${base}/internal/dm-verify`, {
+  const res = await fetchWithTimeout(`${base}/internal/dm-verify`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -22,7 +19,7 @@ export async function sendVerificationDm(discordId: string, code: string, expire
     body: JSON.stringify({ discordId, code, expiresAt }),
   });
   if (!res.ok) {
-    throw new Error(`Bot notify failed: ${res.status} ${await res.text()}`);
+    throw new Error(`Bot notify failed: ${res.status}`);
   }
 }
 
@@ -31,7 +28,7 @@ export async function queueReminder(discordId: string, type: "DAILY" | "DROP" | 
   const base = process.env["BOT_INTERNAL_URL"]?.replace(/\/$/, "");
   const secret = process.env["AKIRA_INTERNAL_SECRET"] ?? "";
   if (!base || !secret) return;
-  const res = await fetch(`${base}/internal/queue-reminder`, {
+  const res = await fetchWithTimeout(`${base}/internal/queue-reminder`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -40,6 +37,6 @@ export async function queueReminder(discordId: string, type: "DAILY" | "DROP" | 
     body: JSON.stringify({ discordId, type }),
   });
   if (!res.ok) {
-    throw new Error(`Bot reminder failed: ${res.status} ${await res.text()}`);
+    throw new Error(`Bot reminder failed: ${res.status}`);
   }
 }

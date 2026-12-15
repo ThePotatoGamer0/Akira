@@ -332,6 +332,26 @@ export async function rollDuePools(
   return results;
 }
 
+/** Just the server pool view for the dashboard, without the rest of economySnapshot. */
+export async function poolSnapshot(guildId: string | null, now = new Date()) {
+  const pool = guildId ? await prisma.serverPool.findUnique({ where: { guildId } }) : null;
+  const serverLive = Boolean(pool?.buffExpiry && pool.buffExpiry.getTime() > now.getTime());
+  const serverKinds = serverLive ? parseServerBuffs(pool?.activeBuff) : [];
+  const tier = poolTier(pool?.totalBits ?? 0);
+  const goal = poolGoal(pool?.totalBits ?? 0);
+  const choices = poolChoices(tier).map(buffName);
+  if (goal >= 10_000) choices.push(buffName("tracked_pull"));
+  return {
+    totalBits: pool?.totalBits ?? 0,
+    carriedBits: pool?.carriedBits ?? 0,
+    tier,
+    goal,
+    choices,
+    live: serverKinds.map(buffName),
+    buffExpiry: serverLive ? pool?.buffExpiry?.toISOString() ?? null : null,
+  };
+}
+
 export async function economySnapshot(userId: string, guildId: string | null, now = new Date()) {
   const [user, buffs, prestige, pool, featured] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId } }),

@@ -27,7 +27,14 @@ input/portraits
 # Local environment files and databases
 .env
 .env.local
+.env.*
+!.env.example
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 init.lock
 .cursor
+production/
+.claude/
+PRODUCTION.md

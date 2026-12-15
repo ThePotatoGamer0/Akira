@@ -10,6 +10,7 @@ import {
   type Message,
 } from "discord.js";
 import { prisma } from "@akira/core/db/client.js";
+import { isAdminUser } from "@akira/core/game/admin.js";
 import { TRADE_DAILY_PAIR_VALUE } from "@akira/core/game/balance.js";
 import { GameError } from "@akira/core/game/errors.js";
 import {
@@ -98,7 +99,7 @@ async function isAdmin(interaction: ButtonInteraction): Promise<boolean> {
     where: { discordId: interaction.user.id },
     select: { isAdmin: true },
   });
-  return user?.isAdmin === true;
+  return isAdminUser({ discordId: interaction.user.id, isAdmin: user?.isAdmin === true });
 }
 
 function multitradePayload(view: MultitradeView): {

@@ -6,6 +6,7 @@ import type { FarmRedrawJob } from "../game/card-cache.js";
 import type { FarmStatus } from "../game/card-farm.js";
 import { frameFromConfig, type FrameAsset } from "../utils/frames.js";
 import { parseFarmArgs } from "./args.js";
+import { fetchWithTimeout } from "../utils/fetch-timeout.js";
 import { startChild } from "./child.js";
 import { ShinePool } from "./shine-pool.js";
 import type { FarmWorkerJob, FarmWorkerResult } from "./worker.js";
@@ -26,10 +27,10 @@ function auth(token: string): Record<string, string> {
 }
 
 async function farmFetch(url: string, token: string, pathName: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`${url}${pathName}`, {
+  const response = await fetchWithTimeout(`${url}${pathName}`, {
     ...init,
     headers: { ...auth(token), ...init?.headers },
-  });
+  }, 120_000);
   return response;
 }
 

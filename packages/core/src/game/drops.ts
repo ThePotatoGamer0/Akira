@@ -100,11 +100,30 @@ function slotFromVariant(position: number, variant: VariantRow, quality: Quality
   };
 }
 
+const DRAWABLE_VARIANT_TTL_MS = 10 * 60 * 1000;
+let drawableCache: { at: number; rows: VariantRow[] } | null = null;
+
+/** Clear the in-memory drop-variant list after catalog changes. */
+export function clearDrawableVariantCache(): void {
+  drawableCache = null;
+}
+
 async function drawableVariants(): Promise<VariantRow[]> {
+  // The drop shelf asks for this list every time it draws a strip. On a remote
+  // database an uncached read is thousands of rows each time, so keep it warm.
+  if (
+    !process.env["NODE_TEST_CONTEXT"] &&
+    drawableCache &&
+    Date.now() - drawableCache.at < DRAWABLE_VARIANT_TTL_MS
+  ) {
+    return drawableCache.rows;
+  }
   const variants = await prisma.cardVariant.findMany({ include: variantInclude });
-  return variants.filter((variant) =>
+  const rows = variants.filter((variant) =>
     fs.existsSync(variantArtPath(variant.character.series.slug, variant.character.slug, variant.image)),
   );
+  if (!process.env["NODE_TEST_CONTEXT"]) drawableCache = { at: Date.now(), rows };
+  return rows;
 }
 
 export async function resolveDropChannelId(guildId: string): Promise<string | null> {

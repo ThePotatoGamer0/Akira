@@ -18,6 +18,73 @@ function metadataFor(sess: session.SessionData) {
   };
 }
 
+function numberFrom(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function stringFrom(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/**
+ * Fill session metadata columns on rows created before the metadata migration.
+ * Safe to run repeatedly; malformed session rows are left untouched.
+ */
+export async function backfillSessionMetadata(): Promise<number> {
+  const rows = await prisma.webSession.findMany({
+    where: {
+      OR: [
+        { userId: null },
+        { userAgent: null },
+        { ip: null },
+        { sessionStartedAt: null },
+        { lastSeenAt: null },
+      ],
+    },
+    select: {
+      sid: true,
+      sess: true,
+      userId: true,
+      userAgent: true,
+      ip: true,
+      sessionStartedAt: true,
+      lastSeenAt: true,
+    },
+  });
+  let updated = 0;
+  for (const row of rows) {
+    let data: Record<string, unknown>;
+    try {
+      const parsed: unknown = JSON.parse(row.sess);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+      data = parsed as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    const started = numberFrom(data["sessionStartedAt"]) ?? numberFrom(data["createdAt"]);
+    const seen = numberFrom(data["lastSeenAt"]);
+    const patch: {
+      userId?: string;
+      userAgent?: string;
+      ip?: string;
+      sessionStartedAt?: Date;
+      lastSeenAt?: Date;
+    } = {};
+    const userId = stringFrom(data["userId"]);
+    const userAgent = stringFrom(data["userAgent"]);
+    const ip = stringFrom(data["ip"]);
+    if (row.userId === null && userId !== null) patch.userId = userId;
+    if (row.userAgent === null && userAgent !== null) patch.userAgent = userAgent;
+    if (row.ip === null && ip !== null) patch.ip = ip;
+    if (row.sessionStartedAt === null && started !== null) patch.sessionStartedAt = new Date(started);
+    if (row.lastSeenAt === null && seen !== null) patch.lastSeenAt = new Date(seen);
+    if (Object.keys(patch).length === 0) continue;
+    await prisma.webSession.update({ where: { sid: row.sid }, data: patch });
+    updated += 1;
+  }
+  return updated;
+}
+
 /** Login cookies share the game database, so they survive restarts and any API instance can read them. */
 export function createSessionStore(): session.Store {
   const lastTouch = new Map<string, number>();
@@ -26,6 +93,9 @@ export function createSessionStore(): session.Store {
     void prisma.webSession
       .deleteMany({ where: { expired: { lt: BigInt(Date.now()) } } })
       .catch((err) => console.error("Session sweep failed.", err));
+    void prisma.verificationCode
+      .deleteMany({ where: { expiresAt: { lt: new Date() } } })
+      .catch((err) => console.error("Verification code sweep failed.", err));
   };
   sweep();
   const timer = setInterval(sweep, 60 * 60 * 1000);
