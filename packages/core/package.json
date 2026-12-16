@@ -1,6 +1,6 @@
 {
   "name": "@akira/core",
-  "version": "1.7.0-hotfix",
+  "version": "1.7.1",
   "private": true,
   "type": "module",
   "description": "Game logic, card renderer and database client shared by the bot and the WebUI API.",
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",
-    "@prisma/adapter-libsql": "^7.8.0",
+    "@prisma/adapter-libsql": "^7.10.1",
     "@prisma/client": "^7.6.0",
     "canvas": "^3.2.2",
     "sharp": "^0.34.5",
