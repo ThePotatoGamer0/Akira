@@ -38,7 +38,7 @@
     "canvas": "^3.2.2",
     "discord.js": "^14.25.1",
     "dotenv": "^18.0.10",
-    "lucide-static": "^1.57.0",
+    "lucide-static": "^1.94.0",
     "sharp": "^0.34.5",
     "ws": "^8.22.0"
   },
