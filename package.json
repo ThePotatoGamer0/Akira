@@ -35,7 +35,7 @@
   "dependencies": {
     "@akira/core": "*",
     "@libsql/client": "^0.17.4",
-    "canvas": "^3.2.2",
+    "canvas": "^3.2.5",
     "discord.js": "^14.25.1",
     "dotenv": "^18.0.10",
     "lucide-static": "^1.57.0",
