@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@types/node": "^25.5.0",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.1",
     "node-gyp": "^13.0.0",
     "prisma": "^7.10.1",
